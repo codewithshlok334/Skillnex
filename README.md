@@ -14,6 +14,8 @@
 
 **Aptitude Arena:** `/app/aptitude` offers 500 quantitative, reasoning and verbal MCQs, untimed practice, configurable timed mocks and answer explanations. [Aptitude and achievements](docs/APTITUDE-AND-ACHIEVEMENTS.md) documents the question sources, profile stickers, CodeLab-only SkillCoins and streaks, and password rules for new signups. Existing account passwords and saved progress are retained.
 
+**AlgoTheatre:** `/app/algotheatre` is a separate animated algorithm workspace. Explore sorting, searching, trees, graphs, dynamic programming, backtracking, array patterns and data structures with pause, forward/backward steps, speed controls and Python/Java/C++ reference code. [AlgoTheatre](docs/ALGOTHEATRE.md) explains the catalog and visual conventions. It runs in the browser without an AI or code-runner connection.
+
 ### Craft Your Resume. Crack Your Interview
 
 A full-stack career and campus platform with a React / TypeScript frontend, a Spring Boot API, PostgreSQL migrations, real document processing, provider-independent AI services, and a populated local demo.
@@ -104,7 +106,7 @@ Spring Boot does not automatically read the root `.env` file outside Compose. Ex
 - Embedding-based cosine similarity search when configured, with explicit related-keyword fallback when unavailable.
 - Personalized roadmap generation, self-reported milestone progress, and recommendations using actual profile/resume/interview/community data.
 - Profile editing, validated profile photo upload, public-profile opt-in, notifications, admin analytics, user bans, faculty approval, category management, and report moderation.
-- One persistent light/dark switch across the homepage, login and every workspace tool; dark is the default. Responsive drawer navigation, reduced-motion support, loading states, empty states, and recoverable errors.
+- One persistent light/dark switch across the homepage, login and every workspace tool, including AlgoTheatre; dark is the default. Responsive drawer navigation, reduced-motion support, loading states, empty states, and recoverable errors.
 - **About Creator** on the homepage and in the signed-in sidebar, with Shlok Maurya's supplied circular portrait and LinkedIn profile.
 - Compact CodeLab activity calendar with month separators; original first-accepted dates, unique SkillCoins and existing progress are retained.
 

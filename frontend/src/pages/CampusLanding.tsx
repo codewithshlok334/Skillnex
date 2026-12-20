@@ -2,7 +2,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { CreatorCard } from '../components/CreatorCard';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, FileText, Mic, Route, Sparkles, Users, PenLine, Menu, X, Check, GraduationCap, Lightbulb, Target, MessageCircle, BrainCircuit } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FileText, Mic, Route, Sparkles, Users, PenLine, Menu, X, Check, GraduationCap, Lightbulb, Target, MessageCircle, BrainCircuit, Workflow } from 'lucide-react';
 import { Logo } from '../layouts/AppLayout';
 import { useConfig } from '../hooks/useSession';
 import '../campus.css';
@@ -14,6 +14,7 @@ const tools = [
   {icon: Route, name: 'Career roadmap', detail: 'Build a learning plan around the career you want.', path: '/app/roadmap', tone: 'forest'},
   {icon: PenLine, name: 'Resume builder', detail: 'Create a polished resume. Export to PDF or DOCX.', path: '/app/builder', tone: 'sky'},
   {icon: BrainCircuit, name: 'Aptitude Arena', detail: '500 quantitative, reasoning and verbal MCQs. Practice freely or take a timed mock.', path: '/app/aptitude', tone: 'violet'},
+  {icon: Workflow, name: 'AlgoTheatre', detail: 'Watch algorithms unfold. Animated sorting, trees, graphs and DP with step-by-step code.', path: '/app/algotheatre', tone: 'ocean'},
 ];
 const steps = [
   {icon: Users, title: 'Create your profile', detail: 'Your skills, interests and goals'},

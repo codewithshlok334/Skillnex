@@ -26,6 +26,7 @@ import {
   Video,
   Brain,
   UserRound,
+  Workflow,
 } from 'lucide-react';
 import { api, post, ApiError } from '../api/client';
 import { SessionContext, useConfig } from '../hooks/useSession';
@@ -54,6 +55,7 @@ const nav = [
   { label: 'Resume builder', path: '/app/builder', icon: PenLine, badge: 'FREE' },
   { label: 'Mock interviews', path: '/app/interviews', icon: Mic },
   { label: 'CodeLab', path: '/app/codelab', icon: Code2, badge: 'NEW' },
+  { label: 'AlgoTheatre', path: '/app/algotheatre', icon: Workflow, badge: 'NEW' },
   { label: 'Aptitude Arena', path: '/app/aptitude', icon: Brain, badge: 'NEW' },
   { label: 'Community', path: '/app/community', icon: MessagesSquare },
   { label: 'Career roadmap', path: '/app/roadmap', icon: Route },
@@ -337,7 +339,7 @@ export function AppLayout() {
               <span className="footer-separator">·</span>SkillNex © {new Date().getFullYear()}
             </span>
           </footer>
-          {!/^\/app\/interviews\/[^/]+\/?$/.test(location.pathname) && location.pathname !== '/app/peer-practice' && <AssistantWidget />}
+          {!/^\/app\/interviews\/[^/]+\/?$/.test(location.pathname) && location.pathname !== '/app/peer-practice' && location.pathname !== '/app/algotheatre' && <AssistantWidget />}
         </div>
       </div>
       <WorkspaceSettings open={settings} onOpenChange={setSettings} logout={logout} loggingOut={loggingOut} />

@@ -22,6 +22,7 @@ import { applyTheme, readTheme } from './utils/graphiteTheme';
 import './styles.css';
 const CodeLab = lazy(() => import('./pages/CodeLab').then(module => ({ default: module.CodeLab })));
 const CodeLabRoom = lazy(() => import('./pages/CodeLab').then(module => ({ default: module.CodeLabRoom })));
+const AlgorithmVisualizer = lazy(() => import('./pages/AlgorithmVisualizer').then(module => ({ default: module.AlgorithmVisualizer })));
 const PeerPractice = lazy(() => import('./pages/PeerPractice').then(module => ({ default: module.PeerPractice })));
 const AptitudeArena = lazy(() => import('./pages/AptitudeArena').then(module => ({ default: module.AptitudeArena })));
 const AptitudePractice = lazy(() => import('./pages/AptitudeArena').then(module => ({ default: module.AptitudePractice })));
@@ -67,6 +68,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route path="resumes" element={<Resumes />} />
                 <Route path="codelab" element={<Suspense fallback={<div role="status">Opening CodeLab…</div>}><CodeLab /></Suspense>} />
                 <Route path="codelab/:id" element={<Suspense fallback={<div role="status">Opening your coding workspace…</div>}><CodeLabRoom /></Suspense>} />
+                <Route path="algotheatre" element={<Suspense fallback={<div role="status">Opening AlgoTheatre…</div>}><AlgorithmVisualizer /></Suspense>} />
                 <Route path="aptitude" element={<Suspense fallback={<div role="status">Opening Aptitude Arena…</div>}><AptitudeArena /></Suspense>} />
                 <Route path="aptitude/practice/:id" element={<Suspense fallback={<div role="status">Opening your question…</div>}><AptitudePractice /></Suspense>} />
                 <Route path="aptitude/mock/:id" element={<Suspense fallback={<div role="status">Opening your mock test…</div>}><AptitudeMock /></Suspense>} />
