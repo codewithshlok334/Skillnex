@@ -46,7 +46,7 @@ describe('assistant requests', () => {
     hangUntilAborted();
     const result = assistantPost('/assistant/threads/t/messages', {}, new AbortController().signal);
     const rejected = expect(result).rejects.toThrow('taking too long');
-    await vi.advanceTimersByTimeAsync(35000);
+    await vi.advanceTimersByTimeAsync(65000);
     await rejected;
     expect(vi.getTimerCount()).toBe(0);
   });

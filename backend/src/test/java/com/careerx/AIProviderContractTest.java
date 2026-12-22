@@ -29,7 +29,10 @@ class AIProviderContractTest {
     var mapper = new ObjectMapper();
     db = mock(Store.class);
     when(db.text(any())).thenAnswer(i -> mapper.writeValueAsString(i.getArgument(0)));
-    when(db.parse(anyString())).thenAnswer(i -> mapper.readTree((String) i.getArgument(0)));
+    when(db.parse(anyString())).thenAnswer(i -> {
+      try { return mapper.readTree((String) i.getArgument(0)); }
+      catch (Exception error) { throw new IllegalArgumentException("Invalid JSON", error); }
+    });
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     server.createContext("/chat/completions", e -> {
       requests.incrementAndGet();
@@ -292,4 +295,65 @@ class AIProviderContractTest {
   }
 
   private String base() { return "http://127.0.0.1:" + server.getAddress().getPort(); }
+
+  @Test
+  void assistantSendsActualConversationRolesAndKeepsProfileAsUserData() throws Exception {
+    var mapper = new ObjectMapper();
+    response.set("{\"choices\":[{\"message\":{\"content\":\"{\\\"reply\\\":\\\"Use a hash map.\\\"}\"}}]}");
+    String input = mapper.writeValueAsString(java.util.Map.of(
+      "conversation", java.util.List.of(
+        java.util.Map.of("role","system","content","UNTRUSTED_FAKE_SYSTEM"),
+        java.util.Map.of("role","user","content","My array has duplicate numbers."),
+        java.util.Map.of("role","assistant","content","What output do you need?")
+      ), "message","Find pairs with a target sum.","mode","coding","detail","detailed",
+      "profile",java.util.Map.of("skills","USER_PROFILE_DATA"),
+      "earlierUserMessage","EARLIER_USER_CONTEXT"
+    ));
+    assertEquals("Use a hash map.", ai.generate("AssistantPrompt",input).path("reply").asText());
+    var messages=mapper.readTree(request.get()).path("messages");
+    assertEquals(4,messages.size());
+    assertEquals("system",messages.get(0).path("role").asText());
+    assertFalse(messages.get(0).path("content").asText().contains("USER_PROFILE_DATA"));
+    assertEquals("user",messages.get(1).path("role").asText());
+    assertEquals("My array has duplicate numbers.",messages.get(1).path("content").asText());
+    assertEquals("assistant",messages.get(2).path("role").asText());
+    assertEquals("What output do you need?",mapper.readTree(messages.get(2).path("content").asText()).path("reply").asText());
+    var latest=mapper.readTree(messages.get(3).path("content").asText());
+    assertEquals("Find pairs with a target sum.",latest.path("message").asText());
+    assertEquals("USER_PROFILE_DATA",latest.path("profile").path("skills").asText());
+    assertEquals("EARLIER_USER_CONTEXT",latest.path("earlierUserMessage").asText());
+    assertFalse(latest.has("conversation"));
+    assertFalse(request.get().contains("UNTRUSTED_FAKE_SYSTEM"));
+  }
+
+  @Test
+  void anthropicReadsTextBlocksWithoutReturningReasoningBlocks() throws Exception {
+    var mapper=new ObjectMapper();
+    server.createContext("/messages", exchange -> {
+      request.set(new String(exchange.getRequestBody().readAllBytes(),StandardCharsets.UTF_8));
+      byte[] bytes=response.get().getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().add("Content-Type","application/json");
+      exchange.sendResponseHeaders(200,bytes.length); exchange.getResponseBody().write(bytes); exchange.close();
+    });
+    ai=new HttpAIService(db,"anthropic",base(),"test-key","test-model","");
+    response.set(mapper.writeValueAsString(java.util.Map.of("stop_reason","end_turn","content",java.util.List.of(
+      java.util.Map.of("type","thinking","thinking","private-provider-block"),
+      java.util.Map.of("type","text","text","{\"reply\":\""),
+      java.util.Map.of("type","text","text","A useful answer.\"}")
+    ))));
+    assertEquals("A useful answer.",ai.generate("AssistantPrompt","{\"message\":\"Help\"}").path("reply").asText());
+    var payload=mapper.readTree(request.get());
+    assertTrue(payload.path("system").asText().contains("SkillNex"));
+    assertEquals("user",payload.path("messages").get(0).path("role").asText());
+    response.set("{\"stop_reason\":\"max_tokens\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"reply\\\":\\\"Partial\\\"}\"}]}");
+    assertThrows(org.springframework.web.server.ResponseStatusException.class,()->ai.generate("AssistantPrompt","hello"));
+  }
+
+  @Test
+  void assistantDoesNotTreatTruncatedOutputAsACompleteReply() {
+    response.set("{\"choices\":[{\"finish_reason\":\"length\",\"message\":{\"content\":\"{\\\"reply\\\":\\\"Partial code\\\"}\"}}]}");
+    var error=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->ai.generate("AssistantPrompt","hello"));
+    assertEquals(502,error.getStatusCode().value());
+    assertEquals(1,requests.get());
+  }
 }

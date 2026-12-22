@@ -8,7 +8,7 @@
 
 **VS Code quick start:** [START_HERE_VSCODE.md](START_HERE_VSCODE.md). Open `SkillNex.code-workspace` for the included run tasks.
 
-**AI assistant:** `/app/assistant` provides private saved conversations, follow-up context, Hindi/Hinglish support, and opt-in career profile context. Live replies require a configured AI provider. Copy `backend/config/ai.properties.example` to `backend/config/ai.properties`, fill in the provider details, and restart the backend. Keep the key file private.
+**AI assistant:** `/app/assistant` provides private saved conversations, longer follow-up context, Everyday/Study/Coding/Career modes, adjustable answer detail, Hindi/Hinglish support and opt-in career profile context. Search, rename or delete chats, copy individual code blocks, and follow safe links to SkillNex tools. [Assistant capabilities and limits](docs/AI-ASSISTANT.md) explains conversation memory and provider setup. Live replies require a configured AI provider. Copy `backend/config/ai.properties.example` to `backend/config/ai.properties`, fill in the provider details, and restart the backend. Keep the key file private.
 
 **Career roadmap:** `/app/roadmap` provides a connected milestone map, a compact list for mobile, actionable learning steps and saved progress. Use **Download PDF** to take the complete plan with you. Exports are private to the roadmap owner.
 

@@ -339,6 +339,33 @@ class PlatformIntegrationTest {
   }
 
   @Test
+  void assistantControlsAreOwnedValidatedAndPreserveCustomTitles() throws Exception {
+    Account owner=account("STUDENT"),other=account("STUDENT");
+    when(ai.generate(eq("AssistantPrompt"),anyString())).thenReturn(json.readTree("{\"reply\":\"A bounded useful reply.\"}"));
+    String id=body(send(owner,"/api/assistant/threads",null)).path("id").asText();
+    String path="/api/assistant/threads/"+id;
+    mvc.perform(put(path).cookie(other.cookie).header("Origin",ORIGIN).contentType("application/json").content("{\"title\":\"Not mine\"}")).andExpect(status().isNotFound());
+    mvc.perform(delete(path).cookie(other.cookie).header("Origin",ORIGIN)).andExpect(status().isNotFound());
+    mvc.perform(put(path).cookie(owner.cookie).header("Origin",ORIGIN).contentType("application/json").content("{\"title\":\"   \"}")).andExpect(status().isBadRequest());
+    mvc.perform(put(path).cookie(owner.cookie).header("Origin",ORIGIN).contentType("application/json").content("{\"title\":\"My coding notes\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("My coding notes"));
+    var message=Map.of("text","Explain this long code: "+"x".repeat(4500),"requestId",UUID.randomUUID().toString(),"mode","coding","detail","detailed","includeProfile",false);
+    var saved=body(send(owner,path+"/messages",message));
+    assertEquals("My coding notes",saved.path("title").asText());
+    assertEquals(2,saved.path("messages").size());
+    verify(ai).generate(eq("AssistantPrompt"),argThat(input->input.contains("\"mode\":\"coding\"")&&input.contains("\"detail\":\"detailed\"")&&input.contains("AlgoTheatre")));
+    for(String field:List.of("mode","detail")) {
+      var invalid=new HashMap<String,Object>(message); invalid.put(field,"invalid"); invalid.put("requestId",UUID.randomUUID().toString());
+      mvc.perform(post(path+"/messages").cookie(owner.cookie).header("Origin",ORIGIN).contentType("application/json").content(json.writeValueAsString(invalid))).andExpect(status().isBadRequest());
+    }
+    var oversized=new HashMap<String,Object>(message);oversized.put("text","x".repeat(12001));oversized.put("requestId",UUID.randomUUID().toString());
+    mvc.perform(post(path+"/messages").cookie(owner.cookie).header("Origin",ORIGIN).contentType("application/json").content(json.writeValueAsString(oversized))).andExpect(status().isBadRequest());
+    mvc.perform(delete(path).cookie(owner.cookie).header("Origin",ORIGIN)).andExpect(status().isNoContent());
+    mvc.perform(get(path).cookie(owner.cookie)).andExpect(status().isNotFound());
+    assertEquals(0,db.count("SELECT COUNT(*) FROM assistant_messages WHERE thread_id=?",id));
+    verify(ai,times(1)).generate(eq("AssistantPrompt"),anyString());
+  }
+
+  @Test
   void unconfiguredAssistantExplainsSetupWithoutSavingFakeReplies() throws Exception {
     Account a = account("STUDENT");
     when(ai.available()).thenReturn(false);

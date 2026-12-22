@@ -2,6 +2,7 @@ package com.careerx.ai;
 
 import com.careerx.repository.Store;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.*;
 import java.net.http.*;
@@ -105,29 +106,37 @@ public class HttpAIService implements AIService {
       "generativelanguage.googleapis.com".equals(URI.create(base).getHost()) &&
       model.startsWith("gemini-3")
     ) {
-      body.put("reasoning_effort", "minimal");
+      body.put("reasoning_effort", assistantReasoning(input));
     }
+    var messages = assistant ? assistantMessages(input) : List.of(Map.of("role", "user", "content", input));
     if (provider.equals("anthropic")) {
       body.put("system", safety + prompt);
-      body.put("messages", List.of(Map.of("role", "user", "content", input)));
+      body.put("messages", messages);
     } else {
       body.put("response_format", Map.of("type", "json_object"));
-      body.put(
-        "messages",
-        List.of(
-          Map.of("role", "system", "content", safety + prompt),
-          Map.of("role", "user", "content", input)
-        )
-      );
+      var withSystem = new ArrayList<Map<String, String>>();
+      withSystem.add(Map.of("role", "system", "content", safety + prompt));
+      withSystem.addAll(messages);
+      body.put("messages", withSystem);
     }
     JsonNode response = send(
       provider.equals("anthropic") ? "/messages" : "/chat/completions",
       body,
-      assistant
+      assistant,
+      assistant ? 60 : 45
     );
-    String content = provider.equals("anthropic")
-      ? response.path("content").path(0).path("text").asText()
-      : response.path("choices").path(0).path("message").path("content").asText();
+    String content;
+    if (provider.equals("anthropic")) {
+      if (response.path("stop_reason").asText().equals("max_tokens")) throw invalidResponse();
+      var textBlocks = new StringBuilder();
+      for (var block : response.path("content")) {
+        if (block.path("type").asText().equals("text") && block.path("text").isTextual()) textBlocks.append(block.path("text").asText());
+      }
+      content = textBlocks.toString();
+    } else {
+      if (response.path("choices").path(0).path("finish_reason").asText().equals("length")) throw invalidResponse();
+      content = response.path("choices").path(0).path("message").path("content").asText();
+    }
     try {
       var result = db.parse(content.replaceAll("(?s)^\s*```(?:json)?\s*|\s*```\s*$", ""));
       validate(task, result);
@@ -138,17 +147,69 @@ public class HttpAIService implements AIService {
     }
   }
 
+  // Only persisted user/assistant exchanges become conversation roles. Context, including
+  // the opt-in profile and first-message anchor, remains data in the latest user message.
+  private List<Map<String, String>> assistantMessages(String input) {
+    JsonNode context;
+    try { context = db.parse(input); }
+    catch (IllegalArgumentException ignored) { return List.of(Map.of("role", "user", "content", input)); }
+    if (!(context instanceof ObjectNode envelope)) return List.of(Map.of("role", "user", "content", input));
+    var history = envelope.path("conversation");
+    var pairs = new ArrayList<List<Map<String, String>>>();
+    if (history.isArray()) for (int i = 0; i + 1 < history.size(); i++) {
+      var user = history.get(i); var reply = history.get(i + 1);
+      if (!user.path("role").asText().equals("user") || !reply.path("role").asText().equals("assistant")
+        || !user.path("content").isTextual() || !reply.path("content").isTextual()) continue;
+      String question = user.path("content").asText(), answer = reply.path("content").asText();
+      if (question.length() <= 12000 && answer.length() <= 12000 && !question.isBlank() && !answer.isBlank()) {
+        pairs.add(List.of(Map.of("role", "user", "content", question),
+          Map.of("role", "assistant", "content", answer)));
+      }
+      i++;
+    }
+    var retained = new ArrayList<List<Map<String, String>>>();
+    int characters = 0;
+    for (int i = pairs.size() - 1; i >= 0 && retained.size() < 20; i--) {
+      var pair = pairs.get(i);
+      int size = pair.get(0).get("content").length() + pair.get(1).get("content").length();
+      if (characters + size > 48000) break;
+      retained.add(pair); characters += size;
+    }
+    Collections.reverse(retained);
+    var messages = new ArrayList<Map<String, String>>();
+    for (var pair : retained) {
+      messages.add(pair.get(0));
+      messages.add(Map.of("role", "assistant", "content", db.text(Map.of("reply", pair.get(1).get("content")))));
+    }
+    var latest = envelope.deepCopy();
+    latest.remove("conversation");
+    messages.add(Map.of("role", "user", "content", db.text(latest)));
+    return messages;
+  }
+
+  private String assistantReasoning(String input) {
+    try {
+      var context = db.parse(input);
+      return Set.of("coding", "study").contains(context.path("mode").asText())
+        || context.path("detail").asText().equals("detailed") ? "low" : "minimal";
+    } catch (IllegalArgumentException ignored) { return "minimal"; }
+  }
+
   private JsonNode send(String path, Object body) {
     return send(path, body, false);
   }
 
   private JsonNode send(String path, Object body, boolean assistant) {
+    return send(path, body, assistant, assistant ? 30 : 45);
+  }
+
+  private JsonNode send(String path, Object body, boolean assistant, int timeoutSeconds) {
     requireConfiguration();
     int attempts = assistant ? 1 : 2;
     for (int attempt = 0; attempt < attempts; attempt++) {
       try {
         var builder = HttpRequest.newBuilder(URI.create(base + path))
-          .timeout(Duration.ofSeconds(assistant ? 30 : 45))
+          .timeout(Duration.ofSeconds(timeoutSeconds))
           .header("Content-Type", "application/json");
         if (provider.equals("anthropic")) builder
           .header("x-api-key", key)

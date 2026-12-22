@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Plus, Send, MessageSquare, Copy, Check, ArrowRight } from 'lucide-react';
+import { Sparkles, Plus, Send, MessageSquare, Copy, Check, ArrowRight, Search, Pencil, Trash2, RotateCcw, ArrowDown, BookOpen, Code2, Compass } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../api/client';
 import { assistantPost } from '../api/assistantRequest';
@@ -9,9 +9,19 @@ import { useConfig } from '../hooks/useSession';
 import { PageTitle, Card, Loading, ErrorState } from '../components/Common';
 import { Button } from '../components/ui/button';
 import { ChatReply } from '../components/ChatReply';
+import '../assistant-v2.css';
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string };
 type Thread = { id: string; title: string; messages: ChatMessage[] };
+type Mode = 'general' | 'study' | 'coding' | 'career';
+type Detail = 'auto' | 'brief' | 'detailed';
+type SendPayload = { text: string; includeProfile: boolean; mode: Mode; detail: Detail };
+const modes = [
+  { id: 'general' as const, label: 'Everyday', icon: Sparkles },
+  { id: 'study' as const, label: 'Study', icon: BookOpen },
+  { id: 'coding' as const, label: 'Coding', icon: Code2 },
+  { id: 'career' as const, label: 'Career', icon: Compass },
+];
 const starters = [
   ['Ask anything', 'Explain why the sky looks blue in simple Hinglish.'],
   ['Coding help', 'Explain JavaScript promises with a small code example.'],
@@ -34,6 +44,26 @@ const starters = [
     'Help me choose a realistic learning goal for this week. Ask about my interests and time.',
   ],
 ];
+const focusedStarters: Record<Exclude<Mode, 'general'>, string[][]> = {
+  study: [
+    ['Explain with examples', 'Teach me database indexes with an analogy, a worked example and a quick understanding check.'],
+    ['Give me a hint', 'Help me solve a maths problem with hints first. Let me try before revealing the answer.'],
+    ['Quiz me', 'Quiz me on operating systems, one question at a time, and explain my mistakes.'],
+    ['Make revision notes', 'Help me turn my notes into a clear revision guide. I will paste the notes next.'],
+  ],
+  coding: [
+    ['Debug together', 'Help me debug my code. I will paste the code, the expected result and the actual error.'],
+    ['Dry run an algorithm', 'Explain binary search with a dry run, edge cases and its time and space complexity.'],
+    ['Improve my approach', 'Review my solution for correctness and possible improvements. I will paste the problem and code.'],
+    ['Compare languages', 'Show how a hash map works in Python, Java and C++ with small equivalent examples.'],
+  ],
+  career: [
+    ['Prepare for interviews', 'Help me prepare for a software developer interview. Ask about my experience and target role.'],
+    ['Improve a resume bullet', 'Mere project ke resume bullet points improve karo. Main actual project details share karunga.'],
+    ['Choose a learning goal', 'Help me choose a realistic learning goal for this week based on my interests and time.'],
+    ['Practice my introduction', 'Help me prepare a natural 60-second interview introduction using only the details I share.'],
+  ],
+};
 
 export function Assistant({
   compact = false,
@@ -58,19 +88,42 @@ export function Assistant({
     enabled: !!id && active,
   });
   const [text, setText] = useState('');
+  const [mode, setMode] = useState<Mode>('general');
+  const [detail, setDetail] = useState<Detail>('auto');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [historyError, setHistoryError] = useState<unknown>(null);
+  const [failed, setFailed] = useState<SendPayload | null>(null);
+  const [showLatest, setShowLatest] = useState(false);
   const [includeProfile, setIncludeProfile] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [copied, setCopied] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const messages = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const request = useRef<{ signature: string; id: string } | null>(null);
   const sending = useRef(false);
   const controller = useRef<AbortController | null>(null);
+  const activeChat = useRef(id);
   const [waitingSeconds, setWaitingSeconds] = useState(0);
   const [pending, setPending] = useState('');
   const available = config.data?.aiAvailable === true;
+  const filteredThreads = threads.data?.filter(thread => thread.title.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim()));
+  const suggestions = mode === 'general' ? starters : focusedStarters[mode];
 
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (activeChat.current !== id) {
+      controller.current?.abort();
+      setError(null); setFailed(null);
+    }
+    activeChat.current = id;
+    followLatest.current = true;
+    setShowLatest(false);
+  }, [id]);
   useEffect(() => {
     if (!busy) return;
     const started = Date.now();
@@ -83,56 +136,77 @@ export function Assistant({
   }, [busy]);
 
   useEffect(() => {
-    if (active && (chat.data?.messages.length || busy))
-      end.current?.scrollIntoView({ block: 'nearest' });
-  }, [chat.data?.messages.length, busy, active]);
+    if (!active) return;
+    if (!followLatest.current) { setShowLatest(true); return; }
+    const frame = requestAnimationFrame(() => {
+      if (messages.current) messages.current.scrollTop = messages.current.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [chat.data?.messages.length, busy, active, id]);
 
   function selectChat(next?: string) {
-    if (sending.current) return;
+    if (sending.current || managing) return;
     if (compact) setQuickChat(next || null);
     else setParams(next ? { chat: next } : {});
     setText('');
     setCopied('');
     setError(null);
+    setFailed(null);
+    setEditing(null);
+    setDeleting(null);
+    followLatest.current = true;
+    setShowLatest(false);
     request.current = null;
   }
 
-  async function send(event: React.FormEvent) {
-    event.preventDefault();
-    if (!text.trim() || sending.current || !available || chat.error || (!!id && chat.isLoading))
+  async function send(event?: React.FormEvent, retryPayload?: SendPayload) {
+    event?.preventDefault();
+    const payload = retryPayload || { text: text.trim(), includeProfile, mode, detail };
+    if (!payload.text.trim() || sending.current || managing || !available || chat.error || (!!id && chat.isLoading))
       return;
     sending.current = true;
-    setPending(text.trim());
+    followLatest.current = true;
+    setShowLatest(false);
+    setPending(payload.text.trim());
     setBusy(true);
     setError(null);
+    setFailed(null);
+    let targetThread = id;
     try {
       controller.current = new AbortController();
       const signal = controller.current.signal;
       const threadId =
         id || (await assistantPost<{ id: string }>('/assistant/threads', undefined, signal)).id;
+      signal.throwIfAborted();
+      targetThread = threadId;
       if (!id) {
+        activeChat.current = threadId;
         if (compact) setQuickChat(threadId);
         else setParams({ chat: threadId });
       }
-      const signature = JSON.stringify([threadId, text.trim(), includeProfile]);
+      const signature = JSON.stringify([threadId, payload.text.trim(), payload.includeProfile, payload.mode, payload.detail]);
       if (request.current?.signature !== signature)
         request.current = { signature, id: crypto.randomUUID() };
       const result = await assistantPost<Thread>(
         '/assistant/threads/' + threadId + '/messages',
         {
-          text: text.trim(),
+          ...payload,
+          text: payload.text.trim(),
           requestId: request.current.id,
-          includeProfile,
         },
         signal,
       );
       await client.cancelQueries({ queryKey: ['assistant-chat', threadId] });
       client.setQueryData(['assistant-chat', threadId], result);
       client.invalidateQueries({ queryKey: ['assistant-threads'] });
-      setText('');
+      if (activeChat.current === threadId)
+        setText(current => current.trim() === payload.text.trim() ? '' : current);
       request.current = null;
     } catch (e) {
-      setError(e);
+      if (activeChat.current === targetThread) {
+        setError(e);
+        setFailed(payload);
+      }
     } finally {
       sending.current = false;
       controller.current = null;
@@ -141,15 +215,43 @@ export function Assistant({
     }
   }
 
+  async function manageChat(threadId: string, action: 'rename' | 'delete') {
+    if (busy || managing || (action === 'rename' && !title.trim())) return;
+    setManaging(true);
+    setHistoryError(null);
+    try {
+      await api('/assistant/threads/' + threadId, action === 'rename'
+        ? { method: 'PUT', body: JSON.stringify({ title: title.trim() }) }
+        : { method: 'DELETE' });
+      if (action === 'delete') {
+        client.removeQueries({ queryKey: ['assistant-chat', threadId] });
+        if (activeChat.current === threadId) {
+          if (compact) setQuickChat(null); else setParams({});
+          setText(''); setError(null); setFailed(null); request.current = null;
+        }
+      } else await client.invalidateQueries({ queryKey: ['assistant-chat', threadId] });
+      await client.invalidateQueries({ queryKey: ['assistant-threads'] });
+      setEditing(null); setDeleting(null);
+      toast.success(action === 'rename' ? 'Conversation renamed' : 'Conversation deleted');
+    } catch (cause) { setHistoryError(cause); }
+    finally { setManaging(false); }
+  }
+
+  function jumpToLatest() {
+    followLatest.current = true;
+    setShowLatest(false);
+    if (messages.current) messages.current.scrollTop = messages.current.scrollHeight;
+  }
+
   return (
-    <div className={compact ? 'assistant-compact' : 'assistant-full'}>
+    <div className={(compact ? 'assistant-compact' : 'assistant-full') + ' assistant-v2'}>
       {!compact && (
         <PageTitle
           eyebrow="YOUR EVERYDAY AI COMPANION"
           title="Ask a question. Explore an idea."
           description="Coding, studies, writing, general knowledge, or your next career step. Ask in English, Hindi, or Hinglish."
           action={
-            <Button variant="secondary" disabled={busy} onClick={() => selectChat()}>
+            <Button variant="secondary" disabled={busy || managing} onClick={() => selectChat()}>
               <Plus size={16} />
               New chat
             </Button>
@@ -164,32 +266,41 @@ export function Assistant({
               Your conversations
             </h2>
             <p className="small muted">
-              Your latest 100 chats. Each reply remembers the last 6 exchanges.
+              Saved to your account. Replies use recent messages within the context limit.
             </p>
+            <label className="assistant-history-search"><Search size={15} /><span className="assistant-sr-only">Search conversations</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a conversation…" /></label>
             {threads.isLoading ? (
               <Loading />
             ) : threads.error ? (
               <ErrorState error={threads.error} retry={() => threads.refetch()} />
-            ) : threads.data?.length ? (
+            ) : filteredThreads?.length ? (
               <nav aria-label="Chat history">
-                {threads.data.map((thread) => (
-                  <button
-                    disabled={busy}
-                    className={id === thread.id ? 'selected' : ''}
-                    key={thread.id}
-                    onClick={() => selectChat(thread.id)}
-                  >
-                    <MessageSquare size={14} />
-                    <span>{thread.title}</span>
-                  </button>
+                {filteredThreads.map((thread) => (
+                  <div className={'assistant-history-row' + (id === thread.id ? ' is-current' : '')} key={thread.id}>
+                    <div className="assistant-history-item">
+                      <button type="button" disabled={busy || managing} className={id === thread.id ? 'selected' : ''} onClick={() => selectChat(thread.id)} aria-current={id === thread.id ? 'page' : undefined}><MessageSquare size={14} /><span>{thread.title}</span></button>
+                      <div className="assistant-history-actions">
+                        <button type="button" disabled={busy || managing} aria-label={'Rename ' + thread.title} title="Rename conversation" onClick={() => { setEditing(thread.id); setTitle(thread.title); setDeleting(null); setHistoryError(null); }}><Pencil size={13} /></button>
+                        <button type="button" disabled={busy || managing} aria-label={'Delete ' + thread.title} title="Delete conversation" onClick={() => { setDeleting(thread.id); setEditing(null); setHistoryError(null); }}><Trash2 size={13} /></button>
+                      </div>
+                    </div>
+                    {editing === thread.id && <form className="assistant-history-edit" onSubmit={event => { event.preventDefault(); void manageChat(thread.id, 'rename'); }}>
+                      <label htmlFor={'chat-title-' + thread.id}>Conversation name</label><input id={'chat-title-' + thread.id} autoFocus value={title} onChange={event => setTitle(event.target.value)} maxLength={100} disabled={managing} />
+                      <div><Button size="sm" type="submit" disabled={busy || managing || !title.trim()}><Check size={13} />Save</Button><Button size="sm" type="button" variant="ghost" disabled={managing} onClick={() => setEditing(null)}>Cancel</Button></div>
+                    </form>}
+                    {deleting === thread.id && <div className="assistant-delete-confirm" role="group" aria-label="Confirm conversation deletion"><p>Delete this chat and its messages? This cannot be undone.</p><div><Button size="sm" type="button" variant="secondary" disabled={busy || managing} onClick={() => void manageChat(thread.id, 'delete')}><Trash2 size={13} />Delete chat</Button><Button size="sm" type="button" variant="ghost" disabled={managing} onClick={() => setDeleting(null)}>Keep chat</Button></div></div>}
+                  </div>
                 ))}
               </nav>
             ) : (
               <p className="small muted">
-                Your conversations will appear here after you start chatting.
+                {search.trim() ? 'No matching conversations. Try another search.' : 'Your conversations will appear here after you start chatting.'}
               </p>
             )}
+            {!!historyError && <ErrorState error={historyError} />}
             <div className="assistant-shortcuts">
+              <Link to="/app/codelab">CodeLab <ArrowRight size={14} /></Link>
+              <Link to="/app/algotheatre">AlgoTheatre <ArrowRight size={14} /></Link>
               <Link to="/app/resumes">
                 Resume analyzer <ArrowRight size={14} />
               </Link>
@@ -240,6 +351,10 @@ export function Assistant({
               </Button>
             </div>
           )}
+          <div className="assistant-preferences">
+            <div className="assistant-mode-tabs" role="group" aria-label="Conversation mode">{modes.map(item => { const Icon = item.icon; return <button type="button" key={item.id} aria-pressed={mode === item.id} disabled={busy} onClick={() => setMode(item.id)}><Icon size={14} /><span>{item.label}</span></button>; })}</div>
+            <label className="assistant-detail"><span>Reply length</span><select value={detail} disabled={busy} onChange={event => setDetail(event.target.value as Detail)}><option value="auto">Auto</option><option value="brief">Brief</option><option value="detailed">Detailed</option></select></label>
+          </div>
           {!available && !config.isLoading && !config.error && (
             <div className="assistant-setup" role="status">
               <strong>AI chat has not been set up yet</strong>
@@ -273,11 +388,13 @@ export function Assistant({
           )}
           {config.error && <ErrorState error={config.error} retry={() => config.refetch()} />}
           <div
+            ref={messages}
             className="assistant-messages"
             role="log"
             aria-label="Conversation"
             aria-live="polite"
             aria-busy={busy}
+            onScroll={event => { const panel = event.currentTarget; const nearBottom = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 72; followLatest.current = nearBottom; if (nearBottom) setShowLatest(false); }}
           >
             {id && chat.isLoading ? (
               <Loading />
@@ -325,7 +442,7 @@ export function Assistant({
                 <h2>What’s on your mind?</h2>
                 <p className="muted">Ask a question, solve a doubt, or create something.</p>
                 <div className="assistant-starters">
-                  {(compact ? starters.slice(0, 4) : starters).map(([label, prompt]) => (
+                  {(compact ? suggestions.slice(0, 4) : suggestions).map(([label, prompt]) => (
                     <button key={label} disabled={busy} onClick={() => setText(prompt)}>
                       <strong>{label}</strong>
                       <span>{prompt}</span>
@@ -344,7 +461,7 @@ export function Assistant({
                 <div className="assistant-wait-actions">
                   <div className="assistant-thinking" role="status">
                     <Sparkles size={16} />
-                    Waiting for your reply… {waitingSeconds}s
+                    Preparing your reply… <span aria-hidden="true">{waitingSeconds}s</span>
                   </div>
                   <Button
                     type="button"
@@ -363,9 +480,9 @@ export function Assistant({
                 )}
               </>
             )}
-            <div ref={end} />
           </div>
-          {!!error && <ErrorState error={error} />}
+          {showLatest && <button type="button" className="assistant-jump-latest" onClick={jumpToLatest}><ArrowDown size={14} />Latest message</button>}
+          {!!error && <div className="assistant-send-error"><ErrorState error={error} />{failed && <Button type="button" variant="secondary" size="sm" disabled={busy || managing || !available || !!chat.error} onClick={() => void send(undefined, failed)}><RotateCcw size={14} />Retry this message</Button>}<p className="small muted">Your draft is kept. Retrying the same message will not duplicate a saved reply.</p></div>}
           <form className="assistant-composer" onSubmit={send}>
             <label htmlFor={compact ? 'quick-assistant-message' : 'assistant-message'}>
               Your message
@@ -375,9 +492,9 @@ export function Assistant({
               value={text}
               disabled={busy}
               onChange={(e) => setText(e.target.value)}
-              maxLength={4000}
+              maxLength={12000}
               rows={compact ? 2 : 3}
-              placeholder="Ask anything — coding, studies, writing, or everyday questions…"
+              placeholder={mode === 'coding' ? 'Paste your code, expected result and the error you’re seeing…' : 'Ask a question or follow up on our conversation…'}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
@@ -395,11 +512,11 @@ export function Assistant({
                 />
                 Include my career profile
               </label>
-              <span className="small muted">{text.length}/4,000</span>
+              <span className="small muted">{text.length.toLocaleString()}/12,000</span>
               <Button
                 type="submit"
                 disabled={
-                  busy || !available || !text.trim() || !!chat.error || (!!id && chat.isLoading)
+                  busy || managing || !available || !text.trim() || !!chat.error || (!!id && chat.isLoading)
                 }
               >
                 <Send size={15} />

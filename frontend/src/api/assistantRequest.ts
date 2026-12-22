@@ -1,6 +1,6 @@
 import { api } from './client';
 
-// The server gives the provider 30 seconds; allow a little extra for transport.
+// The server gives chat generation 60 seconds; allow extra time for transport.
 export async function assistantPost<T>(
   path: string,
   body: unknown,
@@ -14,7 +14,7 @@ export async function assistantPost<T>(
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 35000);
+  }, 65000);
   try {
     return await api<T>(path, {
       method: 'POST',
