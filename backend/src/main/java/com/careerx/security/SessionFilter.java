@@ -8,6 +8,8 @@ import java.util.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 public class SessionFilter extends OncePerRequestFilter {
@@ -15,11 +17,17 @@ public class SessionFilter extends OncePerRequestFilter {
   private final Tokens tokens;
   private final Store db;
   private final Set<String> origins;
+  private final SecurityContextRepository requestContexts;
 
   public SessionFilter(Tokens t, Store db, String origin) {
+    this(t, db, origin, new RequestAttributeSecurityContextRepository());
+  }
+
+  public SessionFilter(Tokens t, Store db, String origin, SecurityContextRepository requestContexts) {
     tokens = t;
     this.db = db;
     origins = Set.of(origin.split(","));
+    this.requestContexts = requestContexts;
   }
 
   protected void doFilterInternal(HttpServletRequest r, HttpServletResponse s, FilterChain chain)
@@ -52,6 +60,9 @@ public class SessionFilter extends OncePerRequestFilter {
               List.of(new SimpleGrantedAuthority("ROLE_" + u.get("role")))
             );
             SecurityContextHolder.getContext().setAuthentication(auth);
+            // OncePerRequestFilter skips ASYNC redispatches. Preserve the initial validated
+            // identity on this request so SecurityContextHolderFilter can restore it then.
+            requestContexts.saveContext(SecurityContextHolder.getContext(), r, s);
             db.exec(
               "UPDATE app_users SET last_active_at=CURRENT_TIMESTAMP WHERE id=? AND last_active_at<?",
               u.get("id"),

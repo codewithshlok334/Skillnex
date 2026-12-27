@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @ConditionalOnResource(resources = "classpath:/static/index.html")
 public class FrontendController {
   @GetMapping(value = {
-    "/", "/login", "/signup", "/forgot-password", "/reset-password", "/demo", "/app", "/app/**"
+    "/", "/login", "/signup", "/forgot-password", "/reset-password", "/demo", "/app", "/app/**", "/examgrid", "/examgrid/**"
   }, produces = MediaType.TEXT_HTML_VALUE)
   public ResponseEntity<Resource> page() {
     return ResponseEntity.ok()

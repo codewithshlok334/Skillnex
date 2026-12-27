@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CareerScene } from '../components/CareerScene';
+import { UpcomingExams } from '../components/UpcomingExams';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -157,6 +158,7 @@ export function Dashboard() {
         <OrbitArt />
         <span className="hero-corner">Built around you. Powered by AI.</span>
       </section>
+      <UpcomingExams />
       <div className="stats-grid">
         {stats.map((s, i) => (
           <Link to={s.link} className="stat-card" key={s.title}>

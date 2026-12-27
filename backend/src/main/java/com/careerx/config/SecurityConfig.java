@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import org.springframework.web.cors.*;
 
@@ -37,15 +38,19 @@ public class SecurityConfig {
     // The API-only development build keeps its original route/security policy.
     // The single-site Docker build adds the Vite output to classpath:/static.
     boolean frontendBundled = new ClassPathResource("static/index.html").exists();
+    // Keep authentication only on this servlet request, including its SSE completion dispatch.
+    // This does not create an HTTP session or relax authorization on any API route.
+    var requestContexts = new RequestAttributeSecurityContextRepository();
     http
       .csrf(c -> c.disable())
       .cors(c -> c.configurationSource(cors(origin)))
       .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+      .securityContext(c -> c.securityContextRepository(requestContexts))
       .authorizeHttpRequests(a -> {
         if (frontendBundled) {
           String[] frontendPaths = {
             "/", "/index.html", "/login", "/signup", "/forgot-password", "/reset-password",
-            "/demo", "/app", "/app/**", "/assets/**", "/audio/**", "/brand/**", "/images/**",
+            "/demo", "/app", "/app/**", "/examgrid", "/examgrid/**", "/assets/**", "/audio/**", "/brand/**", "/images/**",
             "/favicon.svg"
           };
           a.requestMatchers(HttpMethod.GET, frontendPaths).permitAll()
@@ -54,6 +59,7 @@ public class SecurityConfig {
         a
           .requestMatchers(
             "/api/auth/**",
+            "/api/exam-access/**",
             "/api/config",
             "/actuator/health",
             "/oauth2/**",
@@ -94,7 +100,7 @@ public class SecurityConfig {
           .addHeaderWriter(new StaticHeadersWriter("Referrer-Policy", "strict-origin-when-cross-origin"))
       )
       .addFilterBefore(
-        new SessionFilter(tokens, db, origin),
+        new SessionFilter(tokens, db, origin, requestContexts),
         UsernamePasswordAuthenticationFilter.class
       );
     if (registrations.getIfAvailable() != null) http.oauth2Login(o ->

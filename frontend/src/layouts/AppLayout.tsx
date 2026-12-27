@@ -27,6 +27,7 @@ import {
   Brain,
   UserRound,
   Workflow,
+  CalendarClock,
 } from 'lucide-react';
 import { api, post, ApiError } from '../api/client';
 import { SessionContext, useConfig } from '../hooks/useSession';
@@ -57,6 +58,7 @@ const nav = [
   { label: 'CodeLab', path: '/app/codelab', icon: Code2, badge: 'NEW' },
   { label: 'AlgoTheatre', path: '/app/algotheatre', icon: Workflow, badge: 'NEW' },
   { label: 'Aptitude Arena', path: '/app/aptitude', icon: Brain, badge: 'NEW' },
+  { label: 'ExamGrid', path: '/app/examgrid', icon: CalendarClock, badge: 'NEW' },
   { label: 'Community', path: '/app/community', icon: MessagesSquare },
   { label: 'Career roadmap', path: '/app/roadmap', icon: Route },
   { label: 'Peer Practice', path: '/app/peer-practice', icon: Video, badge: 'NEW' },
@@ -123,6 +125,22 @@ export function AppLayout() {
     </Button>
   );
   useEffect(() => { setMobile(false); setSettings(false); }, [location.pathname]);
+  useEffect(() => {
+    // Keep an authenticated test invitation through the existing login redirect.
+    const examPath = /^\/app\/examgrid\/[a-f\d-]{36}\/?$/i;
+    try {
+      if (!me.data && examPath.test(location.pathname)) {
+        sessionStorage.setItem('skillnex-exam-invite', location.pathname);
+      }
+      if (me.data) {
+        const pending = sessionStorage.getItem('skillnex-exam-invite');
+        if (pending && examPath.test(pending)) {
+          sessionStorage.removeItem('skillnex-exam-invite');
+          if (location.pathname !== pending) navigate(pending, { replace: true });
+        }
+      }
+    } catch {}
+  }, [location.pathname, me.data, navigate]);
   useEffect(() => {
     const invite = new URLSearchParams(location.search).get('join');
     if (location.pathname === '/app/peer-practice' && invite && /^[a-f\d-]{36}$/i.test(invite)) {
@@ -339,7 +357,7 @@ export function AppLayout() {
               <span className="footer-separator">·</span>SkillNex © {new Date().getFullYear()}
             </span>
           </footer>
-          {!/^\/app\/interviews\/[^/]+\/?$/.test(location.pathname) && location.pathname !== '/app/peer-practice' && location.pathname !== '/app/algotheatre' && <AssistantWidget />}
+          {!/^\/app\/interviews\/[^/]+\/?$/.test(location.pathname) && !location.pathname.startsWith('/app/examgrid/') && location.pathname !== '/app/peer-practice' && location.pathname !== '/app/algotheatre' && <AssistantWidget />}
         </div>
       </div>
       <WorkspaceSettings open={settings} onOpenChange={setSettings} logout={logout} loggingOut={loggingOut} />

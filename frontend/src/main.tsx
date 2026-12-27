@@ -27,6 +27,10 @@ const PeerPractice = lazy(() => import('./pages/PeerPractice').then(module => ({
 const AptitudeArena = lazy(() => import('./pages/AptitudeArena').then(module => ({ default: module.AptitudeArena })));
 const AptitudePractice = lazy(() => import('./pages/AptitudeArena').then(module => ({ default: module.AptitudePractice })));
 const AptitudeMock = lazy(() => import('./pages/AptitudeArena').then(module => ({ default: module.AptitudeMock })));
+const ExamGrid = lazy(() => import('./pages/ExamGrid').then(module => ({ default: module.ExamGrid })));
+const ExamGridRoom = lazy(() => import('./pages/ExamGrid').then(module => ({ default: module.ExamGridRoom })));
+const ExamGridManage = lazy(() => import('./pages/ExamGrid').then(module => ({ default: module.ExamGridManage })));
+const ExamGridGuest = lazy(() => import('./pages/ExamGridGuest').then(module => ({ default: module.ExamGridGuest })));
 applyTheme(readTheme());
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 15000, refetchOnWindowFocus: false } },
@@ -63,6 +67,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/forgot-password" element={<Auth mode="forgot" />} />
               <Route path="/reset-password" element={<Auth mode="reset" />} />
               <Route path="/demo" element={<Auth mode="demo" />} />
+              <Route path="/examgrid" element={<Suspense fallback={<div role="status">Opening your test…</div>}><ExamGridGuest /></Suspense>} />
+              <Route path="/examgrid/:id" element={<Suspense fallback={<div role="status">Opening your test…</div>}><ExamGridGuest /></Suspense>} />
               <Route path="/app" element={<AppLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="resumes" element={<Resumes />} />
@@ -72,6 +78,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <Route path="aptitude" element={<Suspense fallback={<div role="status">Opening Aptitude Arena…</div>}><AptitudeArena /></Suspense>} />
                 <Route path="aptitude/practice/:id" element={<Suspense fallback={<div role="status">Opening your question…</div>}><AptitudePractice /></Suspense>} />
                 <Route path="aptitude/mock/:id" element={<Suspense fallback={<div role="status">Opening your mock test…</div>}><AptitudeMock /></Suspense>} />
+                <Route path="examgrid" element={<Suspense fallback={<div role="status">Opening ExamGrid…</div>}><ExamGrid /></Suspense>} />
+                <Route path="examgrid/:id/manage" element={<Suspense fallback={<div role="status">Opening your live test dashboard…</div>}><ExamGridManage /></Suspense>} />
+                <Route path="examgrid/:id" element={<Suspense fallback={<div role="status">Opening your scheduled test…</div>}><ExamGridRoom /></Suspense>} />
                 <Route path="builder" element={<Builder />} />
                 <Route path="interviews" element={<Interviews />} />
                 <Route path="interviews/:id" element={<InterviewRoom />} />
