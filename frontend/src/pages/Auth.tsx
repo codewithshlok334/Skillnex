@@ -1,17 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Sparkles, ArrowLeft, Check } from 'lucide-react';
+import { ArrowRight, Sparkles, ArrowLeft, Check, Eye, EyeOff, FilePenLine, Mic, Code2, Target, Clapperboard, Grid2X2, Route, Users } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { post } from '../api/client';
 import { useConfig } from '../hooks/useSession';
 import { Logo } from '../layouts/AppLayout';
 import { Button } from '../components/ui/button';
 import { ErrorState, Loading } from '../components/Common';
-import { OrbitArt } from './Dashboard';
 import { toast } from 'sonner';
 import { passwordChecks, passwordError, passwordRuleMessage } from '../utils/passwordPolicy';
 import { ThemeToggle } from '../components/ThemeToggle';
 import '../password-rules.css';
+import '../auth-experience.css';
 type AuthMode = 'login' | 'signup' | 'forgot' | 'reset' | 'demo';
 
 export function Auth({ mode = 'login' }: { mode?: AuthMode }) {
@@ -28,6 +29,18 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   const requestPending = useRef(false);
   const automaticDemoStarted = useRef(false);
   const [newPassword, setNewPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false,
+  );
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(preference.matches);
+    update();
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<unknown>(
       params.get('error')
@@ -92,50 +105,26 @@ function AuthForm({ mode }: { mode: AuthMode }) {
   }
   const title =
     mode === 'signup'
-      ? 'Your next chapter starts here.'
+      ? 'Your next chapter.'
       : mode === 'forgot'
         ? 'Let’s get you back in.'
         : mode === 'reset'
           ? 'A fresh start.'
-          : 'Welcome to your next chapter.';
+          : mode === 'demo' ? 'A look inside SkillNex.' : 'Welcome back.';
   return (
-    <div className="auth-page">
-      <div className="auth-story">
-        <Link to="/">
-          <Logo />
-        </Link>
-        <div>
-          <span className="eyebrow">THE FUTURE IS YOURS TO BUILD</span>
-          <h1>
-            Big dreams.
-            <br />
-            Real progress.
-            <br />
-            <em>All you.</em>
-          </h1>
-          <p>
-            Your career isn’t a straight line. We’re here for every step, every question, and every
-            new beginning.
-          </p>
-          <OrbitArt />
+    <main className="auth-experience" data-motion={reducedMotion ? 'paused' : 'running'} data-reduced-motion={String(reducedMotion)}>
+      <section className="ax-form-panel" aria-labelledby="auth-title">
+        <div className="ax-top-actions">
+          <Link to="/" className="ax-back"><ArrowLeft size={15} aria-hidden="true" /><span>Back to SkillNex</span></Link>
+          <Link to="/" className="ax-mobile-brand"><Logo /></Link>
+          <div className="ax-appearance">
+            <ThemeToggle />
+          </div>
         </div>
-        <span className="auth-caption">
-          <Sparkles size={15} />
-          Craft Your Resume. Crack Your Interview
-        </span>
-      </div>
-      <div className="auth-form-wrap">
-        <div className="auth-top-actions">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={15} />
-          Back to SkillNex
-        </Link>
-        <ThemeToggle />
-        </div>
-        <div className="auth-form">
-          <span className="eyebrow">LET’S MAKE THINGS HAPPEN</span>
-          <h2>{title}</h2>
-          <p className="muted">
+        <div className="ax-form-content">
+          <span className="ax-badge"><Sparkles size={13} aria-hidden="true" /> MADE FOR STUDENTS</span>
+          <h2 id="auth-title">{title}</h2>
+          <p className="ax-lead">
             {mode === 'signup'
               ? 'Start free. Build at your own pace.'
               : mode === 'forgot'
@@ -143,12 +132,12 @@ function AuthForm({ mode }: { mode: AuthMode }) {
                   ? config.data.demo ? 'Create a password-reset link for this local demo.' : 'We’ll send you a link to reset your password.'
                   : 'Check whether password recovery is available for this site.'
                 : mode === 'reset'
-                  ? 'Choose a new password with at least 10 characters.'
+                  ? 'Use 9+ characters, a capital letter, a number and a special symbol.'
                   : 'Your goals, your growth, your workspace.'}
           </p>
           {!!error && <ErrorState error={error} />}
           {result ? (
-            <div className="success-box">
+            <div className="ax-success" role="status">
               <Check size={20} />
               <p>{result.message}</p>
               {result.demoResetUrl && (
@@ -183,7 +172,7 @@ function AuthForm({ mode }: { mode: AuthMode }) {
               <Link to="/login">Back to sign in</Link>
             </div>
           ) : (
-            <form onSubmit={submit} className="stack">
+            <form onSubmit={submit} className="ax-form-fields" aria-busy={busy}>
               {mode === 'signup' && (
                 <label>
                   Full name
@@ -209,11 +198,13 @@ function AuthForm({ mode }: { mode: AuthMode }) {
                 </label>
               )}
               {mode !== 'forgot' && (
-                <label>
-                  Password
+                <div className="ax-password-group">
+                  <label htmlFor="auth-password">Password</label>
+                  <div className="ax-password-field">
                   <input
+                    id="auth-password"
                     name="password"
-                    type="password"
+                    type={passwordVisible ? 'text' : 'password'}
                     required
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     minLength={mode === 'login' ? 1 : 9}
@@ -225,15 +216,21 @@ function AuthForm({ mode }: { mode: AuthMode }) {
                       mode === 'login' ? 'Enter your password' : 'Create a strong password'
                     }
                   />
+                  <button type="button" className="ax-password-toggle" onClick={() => setPasswordVisible(value => !value)}
+                    aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-controls="auth-password" aria-pressed={passwordVisible}>
+                    {passwordVisible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+                    <span>{passwordVisible ? 'Hide' : 'Show'}</span>
+                  </button>
+                  </div>
                   {mode !== 'login' && <small id="password-requirements" className="auth-password-rules">{passwordChecks(newPassword).map(rule => <span key={rule.label} className={rule.passed ? 'passed' : ''}>{rule.passed && <Check size={10} />}{rule.label}</span>)}</small>}
-                </label>
+                </div>
               )}
               {mode === 'signup' && (
-                <details className="optional-fields">
+                <details className="ax-optional-fields">
                   <summary>
                     Make it yours <span>Optional profile details</span>
                   </summary>
-                  <div className="form-grid">
+                  <div className="ax-profile-fields">
                     {[
                       ['college', 'College'],
                       ['course', 'Course'],
@@ -256,11 +253,11 @@ function AuthForm({ mode }: { mode: AuthMode }) {
                 </details>
               )}
               {mode === 'login' && (
-                <Link className="auth-forgot" to="/forgot-password">
+                <Link className="ax-forgot" to="/forgot-password">
                   Forgot password?
                 </Link>
               )}
-              <Button disabled={busy} type="submit">
+              <Button disabled={busy} type="submit" className="ax-submit">
                 {busy
                   ? 'One moment…'
                   : mode === 'signup'
@@ -278,22 +275,22 @@ function AuthForm({ mode }: { mode: AuthMode }) {
             <>
               {config.data?.googleEnabled && (
                 <>
-                  <div className="divider-text">or continue with</div>
-                  <Button asChild variant="secondary">
+                  <div className="ax-divider">or continue with</div>
+                  <Button asChild variant="secondary" className="ax-google">
                     <a href="/oauth2/authorization/google">
-                      <span className="google-g">G</span>Continue with Google
+                      <span className="google-g" aria-hidden="true">G</span>Continue with Google
                     </a>
                   </Button>
                 </>
               )}
-              <p className="auth-switch">
+              <p className="ax-switch">
                 {mode === 'login' ? 'New around here?' : 'Already have an account?'}{' '}
                 <Link to={mode === 'login' ? '/signup' : '/login'}>
                   {mode === 'login' ? 'Create an account' : 'Sign in'}
                 </Link>
               </p>
               {config.data?.demo && (
-                <div className="demo-login">
+                <div className="ax-demo-login">
                   <span>TAKE A LOOK AROUND</span>
                   <div>
                     {['student', 'faculty', 'admin'].map((role) => (
@@ -315,8 +312,38 @@ function AuthForm({ mode }: { mode: AuthMode }) {
             </>
           )}
         </div>
-        <p className="auth-legal">A little progress, every day. That’s the SkillNex way.</p>
-      </div>
-    </div>
+        <p className="ax-legal">A little progress, every day. That’s the SkillNex way.</p>
+      </section>
+      <AuthStory />
+    </main>
   );
+}
+
+const authFeatures = [
+  { name: 'Resume Builder', description: 'Build and download your resume.', icon: FilePenLine },
+  { name: 'Mock Interviews', description: 'AI practice. Analysis at the end.', icon: Mic },
+  { name: 'CodeLab', description: 'Practice Java, C++ and Python.', icon: Code2 },
+  { name: 'Aptitude Arena', description: 'MCQs, practice and timed mocks.', icon: Target },
+  { name: 'AlgoTheatre', description: 'Watch algorithms come to life.', icon: Clapperboard },
+  { name: 'ExamGrid', description: 'Join scheduled tests. Track progress.', icon: Grid2X2 },
+  { name: 'Career Roadmap', description: 'A learning path for your career.', icon: Route },
+  { name: 'Peer Practice', description: 'Practice interviews with peers.', icon: Users },
+];
+
+function AuthStory() {
+  return <section className="ax-story" aria-labelledby="auth-story-title">
+    <header className="ax-story-brand"><Link to="/"><Logo /></Link><span>AI CAREER WORKSPACE</span></header>
+    <div className="ax-story-body">
+      <h1 id="auth-story-title">Real progress.<br /><em>All you.</em></h1>
+      <p className="ax-story-description">Resume, interviews, coding, aptitude and exams — everything to prepare, in one workspace.</p>
+      <ul className="ax-features" aria-label="Explore your SkillNex workspace">
+        {authFeatures.map(({ name, description, icon: Icon }, index) => <li key={name} style={{ '--ax-index': index } as CSSProperties}>
+          <div className="ax-feature-card"><span className="ax-feature-icon"><Icon size={22} aria-hidden="true" /></span>
+            <div><h3>{name}</h3><p>{description}</p></div>
+          </div>
+        </li>)}
+      </ul>
+    </div>
+    <p className="ax-story-caption"><Sparkles size={15} aria-hidden="true" />Craft Your Resume. Crack Your Interview.</p>
+  </section>;
 }

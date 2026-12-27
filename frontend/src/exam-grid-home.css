@@ -3,3 +3,38 @@
 .examgrid-home h2{font-size:19px;margin:0 0 4px}.examgrid-home p{color:var(--muted);margin:0;font-size:13px}.examgrid-home header>a{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
 .examgrid-home-tests{display:grid;gap:9px;margin-top:16px}.examgrid-home-tests>a{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:10px}.examgrid-home-tests span{font-size:10px;letter-spacing:.06em;color:var(--muted)}.examgrid-home-tests .examgrid-home-live{color:var(--accent)}.examgrid-home-tests strong{font-size:14px;overflow-wrap:anywhere}.examgrid-home-tests small{margin-left:auto;color:var(--muted)}.examgrid-home .examgrid-home-error{margin-top:12px}.examgrid-home-error button{text-decoration:underline;color:inherit;background:none;border:0;cursor:pointer}
 @media(max-width:600px){.examgrid-home{padding:16px}.examgrid-home>header{flex-wrap:wrap}.examgrid-home header>a{margin-left:58px}.examgrid-home-tests>a{flex-wrap:wrap;gap:8px}.examgrid-home-tests small{margin-left:0;width:100%}.examgrid-home-tests>a>svg{display:none}}
+
+.eg-catalog-actions{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:18px 22px;border:1px solid var(--eg-border);border-radius:14px;background:var(--eg-panel);color:var(--eg-text)}
+.eg-catalog-actions>div:first-child{min-width:0;flex:1 1 240px}
+.eg-catalog-actions strong{display:block;font-size:16px;line-height:1.4}
+.eg-catalog-actions p{margin:4px 0 0;font-size:12px;line-height:1.6}
+.eg-catalog-action-buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.eg-catalog-action-buttons .eg-button{min-height:44px}
+.eg-catalog-access-status{flex-basis:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--eg-muted);font-size:12px}
+.eg-catalog-access-status .eg-text-button{font-size:12px}
+.eg-creator-access>footer{flex-wrap:wrap}
+.eg-creator-access>footer>a{white-space:normal;text-align:center}
+#examgrid-join-code{scroll-margin-top:96px}
+.eg-share-group .eg-share-note{font-size:12px;line-height:1.6;color:var(--eg-muted)}
+.eg-catalog .eg-hero{gap:24px;padding:24px 0}
+.eg-catalog .eg-hero h1{font-size:clamp(26px,3vw,38px);margin:12px 0 14px}
+.eg-catalog .eg-hero-chips{margin-top:18px}
+.eg-catalog .eg-hero-card{padding:20px}
+.eg-catalog .eg-hero-card strong{font-size:42px;margin:14px 0 3px}
+.eg-catalog .eg-hero-card p{margin-bottom:14px}
+@media(max-width:600px){.eg-catalog-actions{padding:16px;gap:14px}.eg-catalog-action-buttons{width:100%}.eg-catalog-action-buttons>.eg-button{flex:1;min-width:120px}.eg-catalog-actions strong{font-size:15px}}
+
+/* Oval actions inspired by the supplied Create Test button reference. */
+.exam-grid .eg-button{border-radius:999px}
+.exam-grid .eg-button.eg-create-cta{position:relative;isolation:isolate;overflow:hidden;gap:11px;min-height:46px;padding:7px 19px 7px 8px;border:1.5px solid #7ef3ed;border-radius:999px;background:linear-gradient(110deg,#096760,#087b72);color:#fff;font-size:14px;font-weight:700;box-shadow:0 0 0 1px #60e5df13,0 4px 18px #11c8b41b;transition:box-shadow .2s,border-color .2s,transform .2s}
+.eg-create-cta::before{content:'';position:absolute;z-index:-1;inset:-50% -30%;background:linear-gradient(115deg,transparent 35%,#ffffff1c 48%,transparent 60%);transform:translateX(-42%);transition:transform .6s ease;pointer-events:none}
+.eg-create-cta:not(:disabled):hover::before{transform:translateX(42%)}
+.exam-grid .eg-create-cta:not(:disabled):hover{border-color:#b0fffa;box-shadow:0 0 0 2px #60e5df25,0 5px 22px #11c8b42b}
+.eg-create-symbol{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#fff;color:#096760}
+.eg-create-arrow{flex-shrink:0;transition:transform .2s}
+.eg-create-cta:not(:disabled):hover .eg-create-arrow{transform:translateX(3px)}
+.exam-grid .eg-create-cta:disabled{opacity:.55;box-shadow:none}
+.eg-create-cta:focus-visible{outline:2px solid var(--eg-accent);outline-offset:4px}
+[data-theme='light'] .exam-grid .eg-create-cta{border-color:#35cfc8;box-shadow:0 3px 12px #087b7220}
+@media(max-width:600px){.eg-catalog-action-buttons>.eg-create-cta{flex:1.35;padding-right:13px;gap:8px}}
+@media(prefers-reduced-motion:reduce){.eg-create-cta,.eg-create-cta::before,.eg-create-arrow{transition:none!important}.eg-create-cta:hover .eg-create-arrow,.eg-create-cta:hover::before{transform:none!important}}

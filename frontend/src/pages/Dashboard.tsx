@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CareerScene } from '../components/CareerScene';
 import { UpcomingExams } from '../components/UpcomingExams';
-import { FeatureBanner } from '../components/FeatureBanner';
+import { OverviewHero } from '../components/OverviewHero';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -113,7 +113,7 @@ export function Dashboard() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
-      <FeatureBanner feature="overview" />
+      <OverviewHero />
       <PageTitle
         title={'Welcome back, ' + user.name.split(' ')[0] + ' 👋'}
         description="Small steps today. Big possibilities tomorrow."
@@ -129,37 +129,6 @@ export function Dashboard() {
           </div>
         }
       />
-      <section className="hero-banner">
-        <div className="hero-copy">
-          <span className="hero-kicker">
-            <span /> YOUR NEXT CHAPTER STARTS HERE
-          </span>
-          <h2>
-            Big ambitions.
-            <br />
-            Meet your unfair advantage.
-          </h2>
-          <p>
-            A sharper resume. A confident interview. A clearer path.
-            <br className="desktop-break" /> Let’s get you one step closer to the career you want.
-          </p>
-          <div className="hero-buttons">
-            <Button asChild>
-              <Link to="/app/resumes">
-                <Sparkles size={16} />
-                Analyze my resume
-                <ArrowUpRight size={16} />
-              </Link>
-            </Button>
-            <Link className="hero-secondary" to="/app/roadmap">
-              Explore my roadmap
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-        <OrbitArt />
-        <span className="hero-corner">Built around you. Powered by AI.</span>
-      </section>
       <UpcomingExams />
       <div className="stats-grid">
         {stats.map((s, i) => (

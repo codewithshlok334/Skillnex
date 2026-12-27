@@ -19,6 +19,8 @@ No paid service, hosting upgrade, or new API subscription is activated by this f
 
 ## Creator flow
 
+Open **ExamGrid** from the sidebar. Joining comes first on the page, with a **Create test** button at the top right. Approved creators open the test editor directly; other accounts see an explanation of the required access. If faculty access has just been granted, sign out and sign in again with the same account.
+
 1. Create a draft with a title, instructions, participant limit, timing option, audience, and question marks.
 2. Select bank questions or write your own, up to 100 MCQs and 10 coding questions in total. Duplicate bank selections are rejected; multiple independently authored questions of the same type are supported. Suggested marks are Easy/Medium/Hard = 1/2/3 for MCQs and 10/20/30 for coding. The creator can override each question's value within 1–100 points.
 3. Choose 1–240 minutes of exam time. Keep a fixed start/end schedule within the next year, or choose a 10- or 15-minute joining countdown from publication. The joining wait is additional to the exam duration.
@@ -27,6 +29,8 @@ No paid service, hosting upgrade, or new API subscription is activated by this f
 6. After the common exam deadline, wait for active attempts to finalize and all final coding checks to finish. Retry any failed infrastructure checks, then release results.
 
 Published exams cannot be edited. A creator may cancel an exam before its end; cancellation stops new answers and code runs. Previously saved work is retained. Ended exams cannot be cancelled.
+
+Each test has one stored ID and one unique eight-character code. Share the **same public link and code with every student**. Copying the invitation, editing the draft, publishing again, or students joining does not rotate either value. A different test receives a different ID and code. Closing admission or ending a test changes whether it can be joined, not its invitation identity.
 
 For example, publishing at 10:00 with a 10-minute joining countdown and 30 minutes of exam time closes new registration and opens the test at 10:10, then ends the exam at 10:40. A 15-minute countdown would close registration/open the test at 10:15 and end it at 10:45. Students already registered can reconnect or resume after registration closes; newcomers cannot reserve a seat then. Joining, refreshing, reconnecting, or restarting the application does not create a new personal countdown. The stored start/end times remain authoritative.
 

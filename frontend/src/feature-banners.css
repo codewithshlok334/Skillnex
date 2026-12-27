@@ -6,14 +6,14 @@
   overflow: hidden;
   border: 1px solid var(--line, #dce4ed);
   border-radius: 16px;
-  background: #e9effb;
+  background: var(--surface, #0c2027);
 }
 .feature-banner > img {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
-  aspect-ratio: 3 / 1;
+  aspect-ratio: auto;
   object-fit: contain;
 }
 @media (max-width: 650px) {

@@ -148,6 +148,45 @@ class ExamGridIntegrationTest {
     assertEquals(0,body(getAs(invited,"/attempts/"+attempt)).path("questions").size());
   }
 
+  @Test void sharedInvitationIdentitySurvivesEditsPublishingReadsAndParticipantJoins()throws Exception{
+    var teacher=account("FACULTY");var student=account("STUDENT");var input=config(false,100);
+    var created=body(postAs(teacher,"/tests",input).andExpect(status().isOk()));
+    String test=created.path("id").asText(),code=created.path("joinCode").asText();
+    assertFalse(test.isBlank());assertTrue(code.matches("[A-HJ-NP-Z2-9]{8}"));
+    var observed=new ArrayList<JsonNode>();observed.add(created);
+    observed.add(body(postAs(teacher,"/tests",input).andExpect(status().isOk())));
+    var edited=new LinkedHashMap<>(input);edited.put("title","Edited title keeps the original invitation");
+    edited.put("instructions","Updated instructions without changing the invitation.");
+    observed.add(body(putAs(teacher,"/tests/"+test,edited).andExpect(status().isOk())));
+    for(int refresh=0;refresh<2;refresh++)observed.add(body(getAs(teacher,"/tests/"+test).andExpect(status().isOk())).path("test"));
+    observed.add(body(postAs(teacher,"/tests/"+test+"/publish",Map.of()).andExpect(status().isOk())));
+    observed.add(body(postAs(teacher,"/tests/"+test+"/publish",Map.of()).andExpect(status().isOk())));
+
+    assertEquals(test,body(postAs(student,"/join-code",Map.of("code",code)).andExpect(status().isOk())).path("testId").asText());
+    String studentAttempt=body(postAs(student,"/tests/"+test+"/join",Map.of()).andExpect(status().isOk())).path("id").asText();
+    var registration=guestInput(test,code,"Shared Link Guest","shared-"+test+"@exam.example.test","SHARED-1");
+    var guestResponse=guestPost("/join",registration).andExpect(status().isOk()).andReturn().getResponse();
+    var guestJoined=json.readTree(guestResponse.getContentAsString());
+    assertEquals(test,guestJoined.path("testId").asText());String guestAttempt=guestJoined.path("attemptId").asText();
+    Cookie guestCookie=guestResponse.getCookie("skillnex_exam_"+test);assertNotNull(guestCookie);
+    assertNotEquals(studentAttempt,guestAttempt);assertEquals(2,db.count("SELECT COUNT(*) FROM exam_attempts WHERE test_id=?",test));
+    observed.add(body(getAs(student,"/tests/"+test).andExpect(status().isOk())).path("test"));
+    observed.add(body(guestGet("/tests/"+test,guestCookie).andExpect(status().isOk())).path("test"));
+
+    makeLive(test);
+    assertEquals(studentAttempt,body(postAs(student,"/tests/"+test+"/start",Map.of()).andExpect(status().isOk())).path("id").asText());
+    assertEquals(guestAttempt,body(guestPost("/tests/"+test+"/start",Map.of(),guestCookie).andExpect(status().isOk())).path("id").asText());
+    assertEquals(guestAttempt,body(guestPost("/join",registration,guestCookie).andExpect(status().isOk())).path("attemptId").asText());
+    observed.add(body(postAs(teacher,"/tests/"+test+"/publish",Map.of()).andExpect(status().isOk())));
+    observed.add(body(getAs(teacher,"/tests/"+test+"/dashboard").andExpect(status().isOk())).path("test"));
+    observed.add(body(getAs(student,"/attempts/"+studentAttempt).andExpect(status().isOk())).path("test"));
+    observed.add(body(guestGet("/attempts/"+guestAttempt,guestCookie).andExpect(status().isOk())).path("test"));
+    for(var summary:observed){assertEquals(test,summary.path("id").asText(),"The shared-link test ID must remain stable");assertEquals(code,summary.path("joinCode").asText(),"Every participant must use the original test code");}
+    var stored=db.one("SELECT id,join_code FROM exam_tests WHERE id=?",test);assertEquals(test,stored.get("id"));assertEquals(code,stored.get("join_code"));
+    var different=body(postAs(teacher,"/tests",config(false,100)).andExpect(status().isOk()));
+    assertNotEquals(test,different.path("id").asText());assertNotEquals(code,different.path("joinCode").asText());
+  }
+
   @Test void joinCodesPreserveAudienceCapacityAndSchedule()throws Exception{
     var teacher=account("FACULTY");var student=account("STUDENT");var outsider=account("STUDENT");var input=config(false,1);
     input.put("visibility","INVITE");input.put("inviteEmails",List.of(student.email()));
@@ -295,6 +334,49 @@ class ExamGridIntegrationTest {
     var after=body(getAs(teacher,"/tests/"+test+"/dashboard"));assertTrue(after.path("rankingsFinal").asBoolean());assertEquals(2,after.path("winners").size());
     var ranks=new ArrayList<Integer>();for(var p:after.path("participants"))ranks.add(p.path("rank").asInt());Collections.sort(ranks);assertEquals(List.of(1,1,3),ranks);
     var bank=body(getAs(teacher,"/bank?kind=MCQ"));for(var qn:bank.path("items")){int recommended=qn.path("recommendedPoints").asInt();assertTrue(recommended>=1&&recommended<=3);}
+  }
+
+  @Test void mixedPartialCodingRanksWaitForInfrastructureRecoveryAndPreserveTies()throws Exception{
+    var teacher=account("FACULTY");var students=List.of(account("STUDENT"),account("STUDENT"),account("STUDENT"));
+    var input=config(false,100);input.put("questions",List.of(Map.of("kind","MCQ","bankId",1,"points",5),authored("CODE",10,customCode("Mixed-ranking doubling"))));
+    String test=create(teacher,input);publish(teacher,test);makeLive(test);String mcq=question(test,"MCQ"),code=question(test,"CODE");
+    var sources=List.of("value = int(input()); print(8 if value == 4 else 0)","value = int(input()); print(value * 2)","value = int(input()); print(0)");
+    var attempts=new ArrayList<String>();
+    for(int i=0;i<students.size();i++){
+      var student=students.get(i);String attempt=start(student,test);attempts.add(attempt);
+      putAs(student,"/attempts/"+attempt+"/answers",answer(mcq,i==1?(correct(mcq)+1)%4:correct(mcq),"",0,db.id())).andExpect(status().isOk());
+      putAs(student,"/attempts/"+attempt+"/answers",answer(code,null,sources.get(i),0,db.id())).andExpect(status().isOk());
+      postAs(student,"/attempts/"+attempt+"/submit",Map.of()).andExpect(status().isOk());
+    }
+    String failedJob=(String)db.one("SELECT final_job_id FROM exam_answers WHERE attempt_id=? AND question_id=?",attempts.get(2),code).get("final_job_id");
+    var providerUnavailable=new java.util.concurrent.atomic.AtomicBoolean(true);
+    when(runner.execute(anyString(),anyString(),anyList())).thenAnswer(call->{
+      String source=call.getArgument(1);assertEquals(List.of("4\n","731\n"),call.getArgument(2));
+      if(source.equals(sources.get(2))&&providerUnavailable.get())throw new java.io.IOException("Mock provider temporarily unavailable");
+      String sample=source.equals(sources.get(2))?"0":"8",hidden=source.equals(sources.get(1))?"1462":"0";
+      return List.of(new CodeRunner.Execution(3,sample,"","",.01,100),new CodeRunner.Execution(3,hidden,"","",.01,100));
+    });
+    for(int i=0;i<3;i++)assertTrue(judge.processOnce());
+    for(int retry=0;retry<2;retry++){db.exec("UPDATE exam_jobs SET lease_until_ms=0 WHERE id=?",failedJob);assertTrue(judge.processOnce());}
+    assertEquals("ERROR",db.one("SELECT status FROM exam_jobs WHERE id=?",failedJob).get("status"));
+    assertFalse(body(getAs(teacher,"/tests/"+test+"/dashboard")).path("rankingsFinal").asBoolean());end(test);
+    var pending=body(getAs(teacher,"/tests/"+test+"/dashboard").andExpect(status().isOk()));
+    assertFalse(pending.path("rankingsFinal").asBoolean());assertEquals(0,pending.path("winners").size());assertEquals(1,pending.path("stats").path("gradingPending").asInt());
+    for(var row:pending.path("participants")){
+      if(row.path("attemptId").asText().equals(attempts.get(2))){assertEquals(5,row.path("score").asInt());assertTrue(row.path("gradingPending").asBoolean());assertTrue(row.path("rank").isNull());assertEquals("ERROR",row.path("jobs").get(0).path("status").asText());}
+      else{assertEquals(10,row.path("score").asInt());assertFalse(row.path("gradingPending").asBoolean());assertEquals(1,row.path("rank").asInt());}
+    }
+    postAs(teacher,"/tests/"+test+"/release-results",Map.of()).andExpect(status().isConflict());
+    for(int i=0;i<students.size();i++)assertTrue(body(getAs(students.get(i),"/attempts/"+attempts.get(i))).path("result").isNull());
+
+    providerUnavailable.set(false);postAs(teacher,"/jobs/"+failedJob+"/retry",Map.of()).andExpect(status().isOk());assertTrue(judge.processOnce());
+    var finished=body(getAs(teacher,"/tests/"+test+"/dashboard").andExpect(status().isOk()));
+    assertTrue(finished.path("rankingsFinal").asBoolean());assertEquals(0,finished.path("stats").path("gradingPending").asInt());assertEquals(2,finished.path("winners").size());
+    var winnerAttempts=new HashSet<String>();for(var winner:finished.path("winners")){winnerAttempts.add(winner.path("attemptId").asText());assertEquals(10,winner.path("score").asInt());}
+    assertEquals(Set.of(attempts.get(0),attempts.get(1)),winnerAttempts);
+    for(var row:finished.path("participants")){boolean recovered=row.path("attemptId").asText().equals(attempts.get(2));assertEquals(recovered?5:10,row.path("score").asInt());assertEquals(recovered?3:1,row.path("rank").asInt());assertFalse(row.path("gradingPending").asBoolean());}
+    postAs(teacher,"/tests/"+test+"/release-results",Map.of()).andExpect(status().isOk());
+    for(int i=0;i<students.size();i++)assertEquals(i==2?5:10,body(getAs(students.get(i),"/attempts/"+attempts.get(i))).path("result").path("score").asInt());
   }
 
   @Test void oneHundredConcurrentStudentsRetainIndependentAnswersAndScores()throws Exception{

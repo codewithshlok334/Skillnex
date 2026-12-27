@@ -1,0 +1,119 @@
+/* Full-page workspace only: the floating assistant keeps its compact layout. */
+.assistant-full.assistant-v2 { min-width: 0; }
+.assistant-full > .assistant-hero { margin-bottom: 28px; }
+.assistant-full > .page-title { gap: 18px; flex-wrap: wrap; }
+.assistant-full > .page-title h1 { font-size: clamp(24px, 2.3vw, 32px); }
+.assistant-full .assistant-heading-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+.assistant-full .assistant-workspace-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 18px; align-items: start; }
+.assistant-full .assistant-workspace-layout.is-history-hidden { grid-template-columns: minmax(0, 1fr); }
+.assistant-full .assistant-history-panel { min-width: 0; position: sticky; top: 20px; }
+.assistant-full .assistant-history-panel[hidden] { display: none; }
+.assistant-full .assistant-history { position: static; padding: 16px 12px; }
+.assistant-full .assistant-history h2 { gap: 7px; font-size: 13px; line-height: 1.5; margin-bottom: 5px; }
+.assistant-full .assistant-history > .small { font-size: 11px; line-height: 1.6; }
+.assistant-full .assistant-history-search { margin-top: 14px; padding: 0 8px; gap: 6px; }
+.assistant-full .assistant-history-search svg { flex-shrink: 0; }
+.assistant-full .assistant-history-search input { font-size: 11px; }
+.assistant-full .assistant-history nav { max-height: 380px; gap: 4px; }
+.assistant-full .assistant-history-item > button { gap: 6px; padding: 10px 5px; }
+.assistant-full .assistant-shortcuts { margin-top: 18px; padding-top: 16px; gap: 13px; font-size: 11px; }
+.assistant-full .assistant-chat { border-radius: 16px; }
+.assistant-full .assistant-chat-header { padding: 20px 24px; gap: 12px; }
+.assistant-full .assistant-chat-header h2 { font-size: 18px; }
+.assistant-full .assistant-chat-header .mini-icon { background: var(--chat-tint); color: var(--chat-accent); }
+.assistant-full .assistant-preferences { padding: 13px 24px; background: transparent; }
+.assistant-full .assistant-mode-tabs { border: 0; padding: 0; gap: 6px; }
+.assistant-full .assistant-mode-tabs button { border-color: var(--line); padding: 9px 12px; }
+.assistant-full .assistant-messages {
+  min-width: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 26px 24px;
+  scrollbar-gutter: auto;
+}
+.assistant-full .assistant-welcome { max-width: 1080px; margin: 0 auto; padding: 6px 0 2px; }
+.assistant-full .assistant-welcome .ai-orb { width: 42px; height: 42px; margin-bottom: 12px; color: var(--chat-accent); background: var(--chat-tint); border: 1px solid var(--line); box-shadow: none; }
+.assistant-full .assistant-welcome .ai-orb svg { width: 24px; height: 24px; }
+.assistant-full .assistant-welcome h2 { font-size: clamp(21px, 2vw, 27px); letter-spacing: -.025em; }
+.assistant-full .assistant-welcome > p { font-size: 13px; margin: 8px 0 23px; }
+.assistant-full .assistant-starters { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.assistant-full .assistant-starters button { min-width: 0; padding: 18px; gap: 9px; border-radius: 12px; }
+.assistant-full .assistant-starters strong { font-size: 14px; }
+.assistant-full .assistant-starters span { font-size: 12px; overflow-wrap: anywhere; }
+.assistant-full .assistant-starters svg { color: var(--chat-accent); }
+.assistant-full .assistant-starters button:hover { border-color: var(--chat-accent); background: var(--chat-tint); }
+.assistant-full .assistant-composer { padding: 20px 24px; background: transparent; }
+.assistant-full .assistant-composer > label { font-size: 12px; }
+.assistant-full .assistant-composer textarea { display: block; width: 100%; min-height: 94px; max-height: 220px; margin: 9px 0 13px; padding: 15px 17px; border-radius: 12px; line-height: 1.6; background: var(--soft); }
+.assistant-full .assistant-compose-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; }
+.assistant-full .assistant-profile { min-width: 0; font-size: 12px; margin: 0; }
+.assistant-full .assistant-profile input { flex-shrink: 0; }
+.assistant-full .assistant-compose-actions > .small { margin: 0; font-size: 11px; white-space: nowrap; }
+.assistant-full .assistant-compose-actions > button { border-radius: 10px; white-space: nowrap; }
+.assistant-full .assistant-composer > p { margin-top: 14px; font-size: 10px; line-height: 1.7; }
+.assistant-full.is-conversation .assistant-messages {
+  height: clamp(300px, calc(100dvh - 420px), 640px);
+  min-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: auto;
+}
+.assistant-full .chat-message { max-width: min(94%, 1020px); padding: 17px 20px; }
+.assistant-full .chat-message.user { max-width: min(86%, 800px); background: var(--chat-tint); }
+.assistant-full .chat-message-content { min-width: 0; }
+.assistant-full .assistant-messages,
+.assistant-full .assistant-history nav,
+.assistant-full .assistant-composer textarea { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.assistant-full .assistant-messages::-webkit-scrollbar,
+.assistant-full .assistant-history nav::-webkit-scrollbar,
+.assistant-full .assistant-composer textarea::-webkit-scrollbar { width: 6px; height: 6px; }
+.assistant-full .assistant-messages::-webkit-scrollbar-thumb,
+.assistant-full .assistant-history nav::-webkit-scrollbar-thumb,
+.assistant-full .assistant-composer textarea::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 100px; }
+.assistant-full .assistant-messages::-webkit-scrollbar-track,
+.assistant-full .assistant-history nav::-webkit-scrollbar-track { background: transparent; }
+:root:has(.assistant-full) { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+:root:has(.assistant-full)::-webkit-scrollbar { width: 8px; }
+:root:has(.assistant-full)::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 100px; }
+:root:has(.assistant-full)::-webkit-scrollbar-track { background: transparent; }
+@media (max-width: 1100px) and (min-width: 901px) {
+  .assistant-full .assistant-workspace-layout { grid-template-columns: 200px minmax(0, 1fr); gap: 14px; }
+  .assistant-full .assistant-workspace-layout.is-history-hidden { grid-template-columns: minmax(0, 1fr); }
+  .assistant-full .assistant-chat-header,
+  .assistant-full .assistant-preferences,
+  .assistant-full .assistant-messages,
+  .assistant-full .assistant-composer { padding-left: 18px; padding-right: 18px; }
+  .assistant-full .assistant-compose-actions { grid-template-columns: minmax(0, 1fr) auto; }
+  .assistant-full .assistant-profile { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .assistant-full .assistant-workspace-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .assistant-full .assistant-history-panel { position: static; }
+  .assistant-full .assistant-history { padding: 16px; }
+  .assistant-full .assistant-history nav { max-height: 220px; }
+  .assistant-full .assistant-history-search { max-width: 420px; }
+}
+@media (max-width: 600px) {
+  .assistant-full .assistant-heading-actions { gap: 7px; }
+  .assistant-full .assistant-heading-actions > button { padding: 9px 11px; font-size: 12px; }
+  .assistant-full .assistant-chat { border-radius: 13px; }
+  .assistant-full .assistant-chat-header { padding: 17px 15px; gap: 10px; }
+  .assistant-full .assistant-chat-header h2 { font-size: 17px; }
+  .assistant-full .assistant-chat-header .small { font-size: 10px; }
+  .assistant-full .assistant-preferences { padding: 12px; gap: 11px; }
+  .assistant-full .assistant-mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px; }
+  .assistant-full .assistant-mode-tabs button { padding: 9px; font-size: 12px; }
+  .assistant-full .assistant-messages { padding: 20px 14px; }
+  .assistant-full .assistant-starters { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .assistant-full .assistant-starters button { padding: 15px; gap: 7px; }
+  .assistant-full .assistant-composer { padding: 17px 14px; }
+  .assistant-full .assistant-composer textarea { padding: 12px; font-size: 14px; }
+  .assistant-full .assistant-compose-actions { grid-template-columns: minmax(0, 1fr) auto; gap: 12px 6px; }
+  .assistant-full .assistant-profile { grid-column: 1 / -1; }
+  .assistant-full .assistant-compose-actions > button { padding: 10px 12px; font-size: 12px; }
+  .assistant-full .assistant-compose-actions > .small { font-size: 10px; }
+  .assistant-full .chat-message,
+  .assistant-full .chat-message.user { max-width: 100%; padding: 14px; font-size: 13px; }
+}

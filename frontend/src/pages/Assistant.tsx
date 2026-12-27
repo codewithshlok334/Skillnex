@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Plus, Send, MessageSquare, Copy, Check, ArrowRight, Search, Pencil, Trash2, RotateCcw, ArrowDown, BookOpen, Code2, Compass } from 'lucide-react';
+import { Sparkles, Plus, Send, MessageSquare, Copy, Check, ArrowRight, Search, Pencil, Trash2, RotateCcw, ArrowDown, BookOpen, Code2, Compass, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../api/client';
 import { assistantPost } from '../api/assistantRequest';
@@ -9,8 +9,9 @@ import { useConfig } from '../hooks/useSession';
 import { PageTitle, Card, Loading, ErrorState } from '../components/Common';
 import { Button } from '../components/ui/button';
 import { ChatReply } from '../components/ChatReply';
-import { FeatureBanner } from '../components/FeatureBanner';
+import { AssistantHero } from '../components/AssistantHero';
 import '../assistant-v2.css';
+import '../assistant-workspace.css';
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string };
 type Thread = { id: string; title: string; messages: ChatMessage[] };
@@ -92,6 +93,7 @@ export function Assistant({
   const [mode, setMode] = useState<Mode>('general');
   const [detail, setDetail] = useState<Detail>('auto');
   const [search, setSearch] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 901px)').matches);
   const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export function Assistant({
   const [error, setError] = useState<unknown>(null);
   const [copied, setCopied] = useState('');
   const messages = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const followLatest = useRef(true);
   const request = useRef<{ signature: string; id: string } | null>(null);
   const sending = useRef(false);
@@ -114,6 +117,7 @@ export function Assistant({
   const available = config.data?.aiAvailable === true;
   const filteredThreads = threads.data?.filter(thread => thread.title.toLocaleLowerCase().includes(search.toLocaleLowerCase().trim()));
   const suggestions = mode === 'general' ? starters : focusedStarters[mode];
+  const visibleSuggestions = compact ? suggestions.slice(0, 4) : mode === 'general' ? [starters[1], starters[3], starters[4], starters[7]] : suggestions;
 
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -245,30 +249,36 @@ export function Assistant({
   }
 
   return (
-    <div className={(compact ? 'assistant-compact' : 'assistant-full') + ' assistant-v2'}>
-      {!compact && !id && <FeatureBanner feature="ai-assistant" />}
+    <div className={(compact ? 'assistant-compact' : 'assistant-full') + ' assistant-v2' + (!compact && (chat.data?.messages.length || busy) ? ' is-conversation' : '')}>
+      {!compact && !id && <AssistantHero onStart={() => composer.current?.focus()} />}
       {!compact && (
         <PageTitle
-          eyebrow="YOUR EVERYDAY AI COMPANION"
           title="Ask a question. Explore an idea."
           description="Coding, studies, writing, general knowledge, or your next career step. Ask in English, Hindi, or Hinglish."
           action={
-            <Button variant="secondary" disabled={busy || managing} onClick={() => selectChat()}>
-              <Plus size={16} />
-              New chat
-            </Button>
+            <div className="assistant-heading-actions">
+              <Button variant="secondary" aria-expanded={historyOpen} aria-controls="assistant-history-panel" onClick={() => setHistoryOpen(open => !open)}>
+                {historyOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+                {historyOpen ? 'Hide history' : 'Show history'}
+              </Button>
+              <Button variant="secondary" disabled={busy || managing} onClick={() => selectChat()}>
+                <Plus size={16} />
+                New chat
+              </Button>
+            </div>
           }
         />
       )}
-      <div className="assistant-layout">
+      <div className={'assistant-layout' + (!compact ? ' assistant-workspace-layout' + (historyOpen ? '' : ' is-history-hidden') : '')}>
         {!compact && (
+          <aside id="assistant-history-panel" className="assistant-history-panel" aria-label="Saved conversations" hidden={!historyOpen}>
           <Card className="assistant-history">
             <h2>
               <MessageSquare size={17} />
               Your conversations
             </h2>
             <p className="small muted">
-              Saved to your account. Replies use recent messages within the context limit.
+              Saved to your account.
             </p>
             <label className="assistant-history-search"><Search size={15} /><span className="assistant-sr-only">Search conversations</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a conversation…" /></label>
             {threads.isLoading ? (
@@ -314,6 +324,7 @@ export function Assistant({
               </Link>
             </div>
           </Card>
+          </aside>
         )}
         <Card className="assistant-chat">
           {!compact && (
@@ -355,7 +366,7 @@ export function Assistant({
           )}
           <div className="assistant-preferences">
             <div className="assistant-mode-tabs" role="group" aria-label="Conversation mode">{modes.map(item => { const Icon = item.icon; return <button type="button" key={item.id} aria-pressed={mode === item.id} disabled={busy} onClick={() => setMode(item.id)}><Icon size={14} /><span>{item.label}</span></button>; })}</div>
-            <label className="assistant-detail"><span>Reply length</span><select value={detail} disabled={busy} onChange={event => setDetail(event.target.value as Detail)}><option value="auto">Auto</option><option value="brief">Brief</option><option value="detailed">Detailed</option></select></label>
+            <label className="assistant-detail"><span>Reply length</span><select aria-label="Reply length" value={detail} disabled={busy} onChange={event => setDetail(event.target.value as Detail)}><option value="auto">Auto</option><option value="brief">Brief</option><option value="detailed">Detailed</option></select></label>
           </div>
           {!available && !config.isLoading && !config.error && (
             <div className="assistant-setup" role="status">
@@ -444,8 +455,8 @@ export function Assistant({
                 <h2>What’s on your mind?</h2>
                 <p className="muted">Ask a question, solve a doubt, or create something.</p>
                 <div className="assistant-starters">
-                  {(compact ? suggestions.slice(0, 4) : suggestions).map(([label, prompt]) => (
-                    <button key={label} disabled={busy} onClick={() => setText(prompt)}>
+                  {visibleSuggestions.map(([label, prompt]) => (
+                    <button key={label} disabled={busy} onClick={() => { setText(prompt); composer.current?.focus(); }}>
                       <strong>{label}</strong>
                       <span>{prompt}</span>
                       <ArrowRight size={16} />
@@ -490,6 +501,7 @@ export function Assistant({
               Your message
             </label>
             <textarea
+              ref={composer}
               id={compact ? 'quick-assistant-message' : 'assistant-message'}
               value={text}
               disabled={busy}

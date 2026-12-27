@@ -18,11 +18,19 @@
 
 **ExamGrid joining countdown:** Creators can keep a scheduled start or choose a **10- or 15-minute joining period** beginning when they first publish. New registration closes when that countdown ends; students who already joined can resume with the remaining exam time. The waiting period is separate from exam time, and the exam starts even with one student—the participant limit is a maximum, not a minimum. Refreshing or publishing again does not restart the countdown. Existing fixed schedules still accept late registration until their exam deadline.
 
+**ExamGrid entry and sharing:** Joining appears first, with a clear **Create test** button above it for the existing creator workflow. Approved faculty/admin accounts can create; other accounts see an access explanation. Every test keeps one fixed invitation link and one unique code for all participants, including after draft edits, publication, and repeated sharing.
+
+**Animated account pages:** Login and signup use a navy/teal feature panel with eight automatically animated feature cards, light/dark appearance and reduced-motion support. On small screens the form comes first. Password visibility can be toggled, while existing account passwords, signup/reset validation, recovery availability and the configured Google sign-in flow are retained.
+
+**Overview workspace banner:** The responsive welcome banner includes the SkillNex logo, a colourful illustrated practice week and working shortcuts to Mock Interviews. Existing account scores and progress remain below the banner; the illustration is not presented as personal activity data.
+
+**AI assistant workspace:** A branded introduction sits above a wider chat area and a compact, collapsible conversation history. On phones history starts closed. Blank chats use normal page scrolling; long conversations keep a slim message scrollbar. Search, rename, delete, reply preferences and profile-sharing controls remain available, and collapsing history preserves the current draft.
+
 **AlgoTheatre:** `/app/algotheatre` is a separate animated algorithm workspace. Explore sorting, searching, trees, graphs, dynamic programming, backtracking, array patterns and data structures with pause, forward/backward steps, speed controls and Python/Java/C++ reference code. [AlgoTheatre](docs/ALGOTHEATRE.md) explains the catalog and visual conventions. It runs in the browser without an AI or code-runner connection.
 
 ### Craft Your Resume. Crack Your Interview
 
-**Feature banners:** Fifteen feature landing pages now use matching SkillNex-branded artwork, including CodeLab, AlgoTheatre, Aptitude Arena, ExamGrid, career tools and About Creator. The responsive banners retain their full image in both appearance modes. Coding editors, active tests, interview rooms, peer calls and ongoing AI chats keep their working space; banners are excluded from print and document exports.
+**Feature banners:** Fifteen feature landing pages use matching SkillNex-branded artwork. Thirteen now use the supplied `SkillNex_All_Banners_HD.zip` images at their original 2956 × 988 resolution, including Overview, AI Assistant, CodeLab, AlgoTheatre, Aptitude Arena, ExamGrid, career tools and About Creator. Profile and Admin keep their existing artwork. Posters retain their full image in both appearance modes; Overview and AI Assistant switch to readable live text and controls on smaller screens. Coding rooms, active tests, interview rooms, peer calls and ongoing AI chats keep their working space. Banners are excluded from print and document exports.
 
 A full-stack career and campus platform with a React / TypeScript frontend, a Spring Boot API, PostgreSQL migrations, real document processing, provider-independent AI services, and a populated local demo.
 

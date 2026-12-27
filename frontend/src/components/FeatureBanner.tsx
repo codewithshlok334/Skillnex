@@ -2,34 +2,37 @@ import { useState } from 'react';
 import '../feature-banners.css';
 
 const bannerDescriptions = {
-  'mock-interviews': 'Mock interviews. Practice today. Speak with confidence. Role-based interview practice and practical feedback.',
-  codelab: 'CodeLab. Write. Run. Get it right. DSA practice in Java, C++ and Python.',
-  algotheatre: 'AlgoTheatre. See the logic. Follow every move. Explore algorithms one clear step at a time.',
-  'aptitude-arena': 'Aptitude Arena. Think sharper. Go one step ahead. Quant, reasoning and verbal practice.',
-  examgrid: 'ExamGrid. One start. Every mind in motion. Scheduled tests, shared starts and live progress.',
-  'peer-practice': 'Peer Practice. Good practice. Better conversations. Meet a partner, rehearse together and learn from each other.',
+  'mock-interviews': 'Mock interviews. Practice out loud. Interview ready. AI interviews with questions and analysis at the end. Illustrated interview preview.',
+  codelab: 'CodeLab. Code every day. Get interview-ready. Practice Java, C++ and Python with problems that build skill. Illustrated code editor.',
+  algotheatre: 'AlgoTheatre. Watch it sort. Get it instantly. Animated algorithm visualizations for sorting, searching and more. Illustrated graph traversal.',
+  'aptitude-arena': 'Aptitude Arena. Sharpen your speed. Beat the clock. MCQs, practice sets and timed mock tests for placements. Illustrated sample question.',
+  examgrid: 'ExamGrid. Create a test. See live results. Create or join tests with your class. Illustrated results dashboard.',
+  'peer-practice': 'Peer Practice. Practice with peers. Real interview feel. Take turns asking and answering with another student. Illustrated peer interview.',
   'ai-assistant': 'AI assistant. Big questions. Clearer next steps. Explore ideas, understand concepts and find your way forward.',
-  'resume-analyzer': 'Resume analyzer. Every line. A stronger impression. Review your resume and find ways to improve.',
-  'resume-builder': 'Resume builder. Your experience, beautifully structured. Build a professional resume and download your PDF.',
-  'career-roadmap': 'Career roadmap. Find your path. Build what is next. Connect your career goal to clear learning milestones.',
-  community: 'Community. Share an idea. Start a conversation. Connect with students and grow your learning circle.',
-  overview: 'Your workspace. Your next chapter starts right here. Your practice and progress in one SkillNex workspace.',
+  'resume-analyzer': 'Resume analyzer. Find the gaps. Fix the resume. Upload your resume and see what to improve, section by section. Illustrated analysis.',
+  'resume-builder': 'Resume builder. Build it clean. Download it fast. Create a resume ready to download and apply. Illustrated resume preview.',
+  'career-roadmap': 'Career roadmap. One clear path. Step by step. A learning path for your career, so you always know what is next. Illustrated milestones.',
+  community: 'Community. Learn together. Grow together. Ask doubts, share resources and prepare with other students. Illustrated conversations.',
+  overview: 'Your workspace. Craft your resume. Crack your interview. One workspace for students to prepare, practice and track progress. Illustrated practice ring.',
   profile: 'Profile and settings. Your effort. Your progress. Your activity, achievements and personal space.',
-  'about-creator': 'About the creator. Built with purpose. Made for your next step. Shlok Maurya, Creator and Developer of SkillNex.',
+  'about-creator': 'About the creator. Built by a student. For students. SkillNex is created by Shlok Maurya, Creator and Developer.',
   'admin-workspace': 'Admin workspace. A clearer view. A smoother workspace. Manage SkillNex and support your learning community.',
 } as const;
 
 /** Landing-page artwork only; working editors, calls and tests keep their full space. */
 export function FeatureBanner({ feature }: { feature: keyof typeof bannerDescriptions }) {
   const [failed, setFailed] = useState(false);
+  // The uploaded HD set replaces thirteen posters; profile/admin keep their original artwork.
+  const uploaded = feature !== 'profile' && feature !== 'admin-workspace';
   if (failed) return null;
   return (
     <figure className="feature-banner" data-feature={feature}>
       <img
-        src={`/banners/${feature}.png`}
+        src={`/banners/${feature}.png${uploaded ? '?v=all-banners-hd-v1' : ''}`}
         alt={bannerDescriptions[feature]}
-        width={2172}
-        height={724}
+        width={uploaded ? 2956 : 2172}
+        height={uploaded ? 988 : 724}
+        decoding="async"
         fetchPriority="high"
         onError={() => setFailed(true)}
       />
