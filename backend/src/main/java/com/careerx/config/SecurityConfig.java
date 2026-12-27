@@ -50,7 +50,7 @@ public class SecurityConfig {
         if (frontendBundled) {
           String[] frontendPaths = {
             "/", "/index.html", "/login", "/signup", "/forgot-password", "/reset-password",
-            "/demo", "/app", "/app/**", "/examgrid", "/examgrid/**", "/assets/**", "/audio/**", "/brand/**", "/images/**",
+            "/demo", "/app", "/app/**", "/examgrid", "/examgrid/**", "/assets/**", "/audio/**", "/brand/**", "/images/**", "/banners/**",
             "/favicon.svg"
           };
           a.requestMatchers(HttpMethod.GET, frontendPaths).permitAll()

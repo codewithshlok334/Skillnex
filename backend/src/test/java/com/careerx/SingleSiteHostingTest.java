@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.careerx.controller.FrontendController;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,8 +22,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest(properties = {
+  "spring.config.import=",
+  "spring.datasource.url=jdbc:h2:mem:single-site-hosting;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=VALUE;DB_CLOSE_DELAY=-1",
+  "spring.datasource.username=sa", "spring.datasource.password=", "app.examgrid.worker-enabled=false"
+})
+@AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class SingleSiteHostingTest {
   @Autowired MockMvc mvc;
@@ -78,6 +83,48 @@ class SingleSiteHostingTest {
       .andExpect(jsonPath("$.message").value("Not found."));
     mvc.perform(post("/audio/pcm-capture.js").header("Origin", "http://localhost:5173"))
       .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void featureBannersArePublicPngFilesIncludingCacheVersionedReads() throws Exception {
+    var publicDirectory = Path.of(System.getProperty("basedir", "."), "..", "frontend", "public")
+      .toAbsolutePath().normalize();
+    for (String feature : new String[] {"overview", "ai-assistant", "mock-interviews", "codelab",
+        "algotheatre", "aptitude-arena", "examgrid", "peer-practice", "resume-analyzer",
+        "resume-builder", "career-roadmap", "community", "about-creator"}) {
+      String route = "/banners/" + feature + ".png";
+      byte[] expected = Files.readAllBytes(publicDirectory.resolve("banners/" + feature + ".png"));
+      for (String suffix : new String[] {"", "?v=all-banners-hd-v1"}) {
+        mvc.perform(get(route + suffix))
+          .andExpect(status().isOk())
+          .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG))
+          .andExpect(content().bytes(expected))
+          .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(head(route + suffix))
+          .andExpect(status().isOk())
+          .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG))
+          .andExpect(header().string("Content-Length", String.valueOf(expected.length)))
+          .andExpect(content().bytes(new byte[0]));
+      }
+    }
+    mvc.perform(get("/banners/missing-banner.png?v=all-banners-hd-v1"))
+      .andExpect(status().isNotFound())
+      .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+      .andExpect(jsonPath("$.message").value("Not found."));
+  }
+
+  @Test
+  void publicBannerReadsDoNotAuthorizeWritesOrProtectedApiRequests() throws Exception {
+    mvc.perform(post("/banners/overview.png?v=all-banners-hd-v1")
+        .header("Origin", "http://localhost:5173"))
+      .andExpect(status().isUnauthorized())
+      .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+    mvc.perform(put("/banners/overview.png").header("Origin", "http://localhost:5173"))
+      .andExpect(status().isUnauthorized());
+    mvc.perform(delete("/banners/overview.png").header("Origin", "http://localhost:5173"))
+      .andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/resumes")).andExpect(status().isUnauthorized());
+    mvc.perform(head("/api/resumes")).andExpect(status().isUnauthorized());
   }
 
   @Test
