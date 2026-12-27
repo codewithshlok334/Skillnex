@@ -6,6 +6,7 @@ import { api, post, put, ApiError } from '../api/client';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import { ErrorState, Loading } from '../components/Common';
+import { FeatureBanner } from '../components/FeatureBanner';
 import { useSession } from '../hooks/useSession';
 import { AchievementSticker, celebrateAchievements } from '../components/Achievements';
 import { mockTotals, remainingSeconds, timerLabel } from '../utils/aptitude';
@@ -89,6 +90,7 @@ export function AptitudeArena() {
   useEffect(() => { if (searchDraft.trim() === search) return; const timer = window.setTimeout(() => filter('search', searchDraft.trim()), 250); return () => window.clearTimeout(timer); }, [searchDraft, search]);
   const rows = bank.data?.questions || [];
   return <div className="aptitude-arena">
+    <FeatureBanner feature="aptitude-arena" />
     <header className="aa-header"><div><span className="aa-eyebrow"><Brain size={17} /> A LITTLE PRACTICE, EVERY DAY</span><h1>Aptitude Arena</h1><p>Think it through. Choose your answer. Learn the why.</p></div><Button onClick={() => setMockOpen(true)}><Clock3 size={17} />Start mock test</Button></header>
     <div className="aa-summary"><div><BookOpen size={19} /><span><b>{bank.data?.bankTotal ?? '—'}</b> MCQ questions</span></div><div><Star size={19} /><span><b>{bank.data?.solved ?? '—'}</b> solved correctly</span></div><div><Target size={19} /><span><b>{stats.data ? stats.data.accuracy + '%' : '—'}</b> answer accuracy</span></div><div><Brain size={19} /><span>Quant · Reasoning · Verbal</span></div></div>
     <div className="aa-view-tabs" role="group" aria-label="Aptitude sections"><button aria-pressed={view === 'practice'} onClick={() => filter('view', '')}><BookOpen size={16} />Practice questions</button><button aria-pressed={view === 'progress'} onClick={() => filter('view', 'progress')}><TrendingUp size={16} />Your progress</button><span>Practice at your own pace. No timer.</span></div>

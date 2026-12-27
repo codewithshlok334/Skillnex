@@ -9,6 +9,7 @@ import { useSession } from '../hooks/useSession';
 import { PageTitle, Card, SectionTitle, Loading, ErrorState, Empty } from '../components/Common';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
+import { FeatureBanner } from '../components/FeatureBanner';
 export function Admin() {
   const { user } = useSession(),
     client = useQueryClient();
@@ -59,6 +60,7 @@ export function Admin() {
   }
   return (
     <>
+      <FeatureBanner feature="admin-workspace" />
       <PageTitle
         eyebrow="KEEPING THE COMMUNITY HEALTHY"
         title="The bigger picture."

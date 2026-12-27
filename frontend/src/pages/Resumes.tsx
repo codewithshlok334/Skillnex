@@ -26,6 +26,7 @@ import {
   AILabel,
 } from '../components/Common';
 import { Button } from '../components/ui/button';
+import { FeatureBanner } from '../components/FeatureBanner';
 export function Resumes() {
   const client = useQueryClient(),
     input = useRef<HTMLInputElement>(null);
@@ -106,6 +107,7 @@ export function Resumes() {
   const analysis = resume.data?.analysis as Analysis | undefined;
   return (
     <>
+      <FeatureBanner feature="resume-analyzer" />
       <PageTitle
         eyebrow="APPLICATION TOOLS"
         title="Resume analysis"

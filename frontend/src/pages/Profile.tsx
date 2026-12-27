@@ -9,6 +9,7 @@ import { Button } from '../components/ui/button';
 import { initials } from '../utils/cn';
 import { CodingActivity } from '../components/CodingActivity';
 import { AchievementCollection } from '../components/Achievements';
+import { FeatureBanner } from '../components/FeatureBanner';
 export function Profile() {
   const { user } = useSession(),
     client = useQueryClient();
@@ -33,6 +34,7 @@ export function Profile() {
   }
   return (
     <>
+      <FeatureBanner feature="profile" />
       <PageTitle
         eyebrow="UNIQUELY YOU"
         title="A little more about your story."

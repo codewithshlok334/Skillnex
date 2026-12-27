@@ -1,0 +1,176 @@
+.feature-banner {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--line, #dce4ed);
+  border-radius: 16px;
+  background: #e9effb;
+}
+.feature-banner > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
+}
+@media (max-width: 650px) {
+  .feature-banner { margin-bottom: 20px; border-radius: 10px; }
+}
+@media print {
+  .feature-banner { display: none !important; }
+}
+
+/* Compact the older landing heroes only when their new feature banner is present.
+   Active calls, exam rooms and the public homepage do not match these selectors. */
+:root .app-shell .feature-banner:is([data-feature='overview'], [data-feature='mock-interviews']) + .page-title {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+}
+:root .app-shell .feature-banner:is([data-feature='overview'], [data-feature='mock-interviews']) + .page-title h1 {
+  font-size: clamp(22px, 2vw, 28px);
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner {
+  min-height: 0;
+  padding: 20px 24px !important;
+  margin-bottom: 20px;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 24px;
+  width: 100%;
+  max-width: none;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner :is(.hero-kicker, h2, .hero-copy > p) {
+  grid-column: 1;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 8px 0;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-copy > p {
+  margin: 0;
+  line-height: 1.6;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-buttons {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 0;
+}
+:root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner > :is(.career-scene, .hero-corner),
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner > .mic-art {
+  display: none;
+}
+
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero {
+  padding: 4px 0 24px;
+  gap: 28px;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero h1 {
+  font-size: clamp(26px, 2.8vw, 36px);
+  margin: 12px 0;
+  line-height: 1.15;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero > div > p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-chips {
+  margin-top: 16px;
+  gap: 14px;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card {
+  padding: 20px;
+  border-radius: 14px;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card strong {
+  font-size: 36px;
+  margin: 12px 0 3px;
+}
+.eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card p {
+  margin-bottom: 16px;
+}
+
+.pp-page > .feature-banner[data-feature='peer-practice'] + .pp-intro {
+  padding: 2px 0 22px;
+}
+.pp-page > .feature-banner[data-feature='peer-practice'] + .pp-intro h1 {
+  font-size: clamp(25px, 2.5vw, 32px);
+  margin: 12px 0;
+  line-height: 1.2;
+}
+.pp-page > .feature-banner[data-feature='peer-practice'] + .pp-intro > p {
+  max-width: 720px;
+  font-size: 14px;
+}
+
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner {
+  min-height: 0;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 24px;
+  width: 100%;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner :is(.eyebrow, h2, p) {
+  grid-column: 1;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner .eyebrow {
+  margin-bottom: 0;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner h2 {
+  font-size: 22px;
+  margin: 8px 0;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner p {
+  margin: 0;
+  max-width: none;
+  line-height: 1.6;
+}
+:root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner .btn {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+}
+
+@media (max-width: 900px) {
+  :root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-copy,
+  :root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner > div:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-buttons,
+  :root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner .btn {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 14px;
+  }
+  :root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner .hero-buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+@media (max-width: 760px) {
+  .eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero { gap: 18px; }
+  .eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card { padding: 16px; }
+  .eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card strong,
+  .eg-catalog > .feature-banner[data-feature='examgrid'] + .eg-hero .eg-hero-card p { margin: 0; }
+  :root .app-shell .feature-banner[data-feature='overview'] + .page-title + .hero-banner {
+    padding: 18px !important;
+  }
+  :root .app-shell .feature-banner[data-feature='mock-interviews'] + .page-title + .interview-banner {
+    padding: 18px;
+  }
+}

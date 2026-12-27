@@ -9,6 +9,7 @@ import {
 import { algorithms, VISUALIZER_NAME } from '../features/visualizer';
 import { defaultInputs } from '../features/visualizer/types';
 import type { Algorithm, Category, Language, TraceFrame } from '../features/visualizer/types';
+import { FeatureBanner } from '../components/FeatureBanner';
 import '../algorithm-visualizer.css';
 
 const categoryIcons = {
@@ -267,6 +268,7 @@ export function AlgorithmVisualizer() {
   function togglePlay() { if (finished) setIndex(0); setPlaying(current => !current); }
 
   return <div id="algo-theatre" className={reduced ? 'at-reduced-motion' : ''}>
+    <FeatureBanner feature="algotheatre" />
     <header className="at-page-header">
       <div className="at-brand"><span className="at-brand-mark"><Workflow size={23} /></span><div><span className="at-eyebrow">SKILLNEX / LEARN BY SEEING</span><h1>{VISUALIZER_NAME}<span className="at-brand-dot">.</span></h1></div></div>
       <div className="at-header-note"><span className="at-live-dot" />{algorithms.length} algorithms. One step at a time.</div>

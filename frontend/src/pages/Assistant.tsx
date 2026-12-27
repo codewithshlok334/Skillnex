@@ -9,6 +9,7 @@ import { useConfig } from '../hooks/useSession';
 import { PageTitle, Card, Loading, ErrorState } from '../components/Common';
 import { Button } from '../components/ui/button';
 import { ChatReply } from '../components/ChatReply';
+import { FeatureBanner } from '../components/FeatureBanner';
 import '../assistant-v2.css';
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string };
@@ -245,6 +246,7 @@ export function Assistant({
 
   return (
     <div className={(compact ? 'assistant-compact' : 'assistant-full') + ' assistant-v2'}>
+      {!compact && !id && <FeatureBanner feature="ai-assistant" />}
       {!compact && (
         <PageTitle
           eyebrow="YOUR EVERYDAY AI COMPANION"

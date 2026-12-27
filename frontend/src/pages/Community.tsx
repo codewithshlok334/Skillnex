@@ -34,6 +34,7 @@ import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import { date, initials } from '../utils/cn';
 import { syncCommunitySearch } from '../utils/communitySearch';
+import { FeatureBanner } from '../components/FeatureBanner';
 export function Community() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
@@ -120,6 +121,7 @@ export function Community() {
   }
   return (
     <>
+      <FeatureBanner feature="community" />
       <PageTitle
         eyebrow="CURIOUS MINDS, BETTER TOGETHER"
         title="You don’t have to figure it out alone."

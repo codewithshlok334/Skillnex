@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CareerScene } from '../components/CareerScene';
 import { UpcomingExams } from '../components/UpcomingExams';
+import { FeatureBanner } from '../components/FeatureBanner';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -112,6 +113,7 @@ export function Dashboard() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
+      <FeatureBanner feature="overview" />
       <PageTitle
         title={'Welcome back, ' + user.name.split(' ')[0] + ' 👋'}
         description="Small steps today. Big possibilities tomorrow."

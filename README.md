@@ -22,6 +22,8 @@
 
 ### Craft Your Resume. Crack Your Interview
 
+**Feature banners:** Fifteen feature landing pages now use matching SkillNex-branded artwork, including CodeLab, AlgoTheatre, Aptitude Arena, ExamGrid, career tools and About Creator. The responsive banners retain their full image in both appearance modes. Coding editors, active tests, interview rooms, peer calls and ongoing AI chats keep their working space; banners are excluded from print and document exports.
+
 A full-stack career and campus platform with a React / TypeScript frontend, a Spring Boot API, PostgreSQL migrations, real document processing, provider-independent AI services, and a populated local demo.
 
 ## Run locally in two terminals

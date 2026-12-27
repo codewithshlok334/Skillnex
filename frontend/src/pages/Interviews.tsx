@@ -27,6 +27,7 @@ import {
 } from "../components/Common";
 import { Button } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
+import { FeatureBanner } from "../components/FeatureBanner";
 import { date, timestamp } from "../utils/cn";
 import { InterviewExperience } from "../components/InterviewExperience";
 import { InterviewReportView } from "../components/InterviewReportView";
@@ -121,6 +122,7 @@ export function Interviews() {
   }
   return (
     <>
+      <FeatureBanner feature="mock-interviews" />
       <PageTitle
         eyebrow="PRACTICE MAKES PROGRESS"
         title="Confidence starts with a conversation."

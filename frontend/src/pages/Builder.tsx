@@ -17,6 +17,7 @@ import { useSession } from '../hooks/useSession';
 import { Card, PageTitle, AILabel, ErrorState, Loading } from '../components/Common';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
+import { FeatureBanner } from '../components/FeatureBanner';
 import {
   readResumeDraft,
   type ResumeSection as Section,
@@ -199,6 +200,7 @@ export function Builder() {
     );
   return (
     <>
+      <FeatureBanner feature="resume-builder" />
       <PageTitle
         eyebrow="ALWAYS FREE"
         title="Build a resume that opens doors."

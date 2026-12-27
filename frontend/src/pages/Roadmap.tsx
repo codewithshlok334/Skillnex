@@ -10,6 +10,7 @@ import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import '../roadmap-explorer.css';
 import { roadmapTopics } from '../data/roadmapTopics';
+import { FeatureBanner } from '../components/FeatureBanner';
 
 const activities = [
   { key: 'learn', label: 'Learn', icon: BookOpen, hint: 'Understand the foundations' },
@@ -104,6 +105,7 @@ export function Roadmap() {
 
   return (
     <div className="rm-page">
+      <FeatureBanner feature="career-roadmap" />
       <header className="rm-page-heading">
         <div><span className="rm-kicker"><Compass size={15} /> YOUR CAREER, MAPPED OUT</span><h1>A direction. <em>A way forward.</em></h1><p>Explore your path, build the skills, and make each step count.</p></div>
         <div className="rm-header-actions">

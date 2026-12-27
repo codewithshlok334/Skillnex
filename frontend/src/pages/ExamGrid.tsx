@@ -14,6 +14,7 @@ import '../exam-grid.css';
 import { isBufferedAnswerConfirmed, parseBufferedAnswer, parseLanguageDraft, recommendedPoints } from '../features/examgrid/model';
 import { BrowserChecks, useExamClipboard } from '../features/examgrid/BrowserChecks';
 import { CustomQuestionEditor, CustomQuestionPreview } from '../features/examgrid/CustomQuestionEditor';
+import { FeatureBanner } from '../components/FeatureBanner';
 import { customTextSize, type CustomQuestion } from '../features/examgrid/customQuestion';
 
 type ManagedTest = ExamTest & { canManage?: boolean };
@@ -67,6 +68,7 @@ export function ExamGrid() {
   const tests = catalog.data?.tests ?? [];
   const shown = tests.filter(test => filter === 'ALL' || (filter === 'MINE' ? canManage(test) : examPhase(test, now) === filter));
   return <div className="exam-grid eg-catalog">
+    <FeatureBanner feature="examgrid" />
     <header className="eg-hero"><div><span className="eg-eyebrow"><LayoutGrid size={17} />SKILLNEX EXAMGRID</span><h1>One start.<br /><em>Every mind in motion.</em></h1><p>Your next test, all in one place. Join the room, follow the clock, and let your work speak.</p><div className="eg-hero-chips"><span><CalendarDays size={15} />Scheduled tests</span><span><Code2 size={15} />MCQ + coding</span><span><Radio size={15} />Live progress</span></div></div><aside className="eg-hero-card"><span className="eg-eyebrow">YOUR TEST DESK</span><strong>{tests.filter(test => ['UPCOMING', 'LIVE'].includes(examPhase(test, now))).length}</strong><p>upcoming & live tests</p>{catalog.data?.canCreate ? <button className="eg-button eg-primary" onClick={() => setCreate(true)}><Plus size={17} />Create a test</button> : <span className="eg-subtle">Tests shared with you appear here.</span>}</aside></header>
     <JoinByCode />
     <section className="eg-catalog-section"><div className="eg-section-heading"><div><h2>Your test calendar</h2><p>Times shown in {timezone}.</p></div><button className="eg-icon-button" aria-label="Refresh tests" onClick={() => void catalog.refetch()}><RefreshCw size={18} /></button></div><div className="eg-tabs" aria-label="Filter tests">{[['ALL', 'All tests'], ['UPCOMING', 'Upcoming'], ['LIVE', 'Live now'], ['ENDED', 'Completed'], ...(catalog.data?.canCreate ? [['MINE', 'Created by me']] : [])].map(([value, label]) => <button key={value} aria-pressed={filter === value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div>

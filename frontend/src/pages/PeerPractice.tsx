@@ -12,6 +12,7 @@ export { Portrait } from '../components/PeerPortrait';
 import { Button } from '../components/ui/button';
 import { Dialog } from '../components/ui/dialog';
 import { ErrorState, Loading } from '../components/Common';
+import { FeatureBanner } from '../components/FeatureBanner';
 import '../peer-practice.css';
 import '../peer-review.css';
 
@@ -41,6 +42,7 @@ export function PeerPractice() {
   }
   if (selected) return <PeerRoom key={selected} id={selected} leave={() => { setParams({}); void history.refetch(); }} />;
   return <div className="pp-page">
+    <FeatureBanner feature="peer-practice" />
     <header className="pp-intro"><span className="pp-eyebrow"><span className="pp-live-dot" /> PEER PRACTICE</span><h1>A real conversation.<br /><em>A little more confidence.</em></h1><p>Meet a friend. Take turns interviewing. Leave with a clearer idea of what to work on.</p></header>
     <div className="pp-lobby">
       <section className="pp-join-panel" aria-labelledby="pp-meet-title"><span className="pp-mini-label">YOUR NEXT INTERVIEW STARTS HERE</span><h2 id="pp-meet-title">Make room for practice.</h2><p>No topic to pick. No complicated setup.<br />Just you, your partner, and a fresh start.</p>

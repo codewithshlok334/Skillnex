@@ -15,6 +15,7 @@ import { useEditorPreferences, useWorkspaceTheme } from '../hooks/useWorkspacePr
 import { useSession } from '../hooks/useSession';
 import { codeLabDraft } from '../utils/codeLabDraft';
 import { CodeLabPanels } from '../components/CodeLabPanels';
+import { FeatureBanner } from '../components/FeatureBanner';
 import { celebrateAchievements } from '../components/Achievements';
 import type { EarnedAward } from '../components/Achievements';
 import '../codelab.css';
@@ -64,8 +65,9 @@ export function CodeLab() {
   const runner = useQuery({ queryKey: ['codelab-runner'], queryFn: () => api<Runner>('/codelab/status'), refetchInterval: 10000 });
   const progress = bank.data?.progress;
   return <div className="codelab cl-library">
-    <header className="cl-hero">
-      <div><span className="cl-kicker"><Code2 size={16} /> SKILLNEX CODELAB</span><h1>A little practice.<br /><em>A sharper mind.</em></h1><p>Choose a problem. Try an approach. Make it work.</p><div className="cl-language-chips">{languages.map(l => <span key={l.id}>{l.name}</span>)}</div></div>
+    <FeatureBanner feature="codelab" />
+    <header className="cl-library-summary">
+      <div><h1>CodeLab</h1><p>Choose a problem. Try an approach. Make it work.</p><div className="cl-language-chips">{languages.map(l => <span key={l.id}>{l.name}</span>)}</div></div>
       <div className="cl-progress-card"><span className="cl-kicker">YOUR PRACTICE LOG</span><div className="cl-progress-number" aria-live="polite">{progress?.solved ?? '—'}<span> / {progress?.total ?? '—'}</span></div><p>problems solved</p><progress aria-label="Solved problems" value={progress?.solved || 0} max={progress?.total || 1} /><small>{bank.data?.pendingSubmissions ? 'Checking your submission… progress updates automatically.' : 'Solve a problem by passing every Submit test.'}</small><Link className="cl-activity-link" to="/app/profile">View coding activity<ArrowRight size={14} /></Link></div>
     </header>
     <div className="cl-section-head"><div><h2>The problem set</h2><p>{progress?.total ? `${progress.total} DSA challenges` : 'DSA challenges'}, from first principles to deeper patterns.</p></div><span className="cl-library-note"><BookOpen size={16} /> Hints & solutions included</span></div>
