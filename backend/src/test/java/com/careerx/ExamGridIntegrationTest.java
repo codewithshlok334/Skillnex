@@ -52,6 +52,49 @@ class ExamGridIntegrationTest {
   Map<String,Object> answer(String q,Integer choice,String code,int revision,String request){var result=new LinkedHashMap<String,Object>();result.put("questionId",q);result.put("choiceIndex",choice);result.put("language","python");result.put("code",code);result.put("marked",false);result.put("revision",revision);result.put("requestKey",request);return result;}
   void end(String test){db.exec("UPDATE exam_tests SET end_ms=? WHERE id=?",System.currentTimeMillis()-1,test);service.reconcileDue();}
 
+  @Test void relativeJoiningLobbiesAnchorOnceAndStartWithoutAQuorum()throws Exception{
+    var teacher=account("FACULTY");
+    for(int minutes:List.of(10,15)){
+      var input=config(false,100);long draftStart=System.currentTimeMillis()-2L*86400000,duration=35L*60000;
+      input.put("lobbyMinutes",minutes);input.put("startAt",draftStart);input.put("endAt",draftStart+duration);
+      String test=create(teacher,input);assertEquals(minutes,body(getAs(teacher,"/tests/"+test)).path("test").path("lobbyMinutes").asInt());
+      input.put("title","Edited relative lobby "+minutes);putAs(teacher,"/tests/"+test,input).andExpect(status().isOk());
+      long before=System.currentTimeMillis();publish(teacher,test);long after=System.currentTimeMillis();var published=body(getAs(teacher,"/tests/"+test)).path("test");
+      long startAt=published.path("startAt").asLong(),endAt=published.path("endAt").asLong();
+      assertTrue(startAt>=before+minutes*60000L);assertTrue(startAt<=after+minutes*60000L);assertEquals(duration,endAt-startAt);assertEquals("UPCOMING",published.path("phase").asText());assertEquals(0,db.count("SELECT COUNT(*) FROM exam_attempts WHERE test_id=?",test));
+      var student=account("STUDENT");String attempt=body(postAs(student,"/tests/"+test+"/join",Map.of()).andExpect(status().isOk())).path("id").asText();
+      assertEquals(0,body(getAs(student,"/tests/"+test)).path("questions").size());assertEquals(0,body(getAs(student,"/attempts/"+attempt)).path("questions").size());postAs(student,"/tests/"+test+"/start",Map.of()).andExpect(status().isConflict());
+      var repeated=body(postAs(teacher,"/tests/"+test+"/publish",Map.of()).andExpect(status().isOk()));assertEquals(startAt,repeated.path("startAt").asLong());assertEquals(endAt,repeated.path("endAt").asLong());
+      makeLive(test);var outsider=account("STUDENT");postAs(outsider,"/tests/"+test+"/join",Map.of()).andExpect(status().isConflict());postAs(outsider,"/tests/"+test+"/start",Map.of()).andExpect(status().isConflict());
+      assertEquals(attempt,body(postAs(student,"/tests/"+test+"/join",Map.of()).andExpect(status().isOk())).path("id").asText());assertEquals(attempt,body(postAs(student,"/tests/"+test+"/start",Map.of()).andExpect(status().isOk())).path("id").asText());
+      var dashboard=body(getAs(teacher,"/tests/"+test+"/dashboard"));assertEquals(100,dashboard.path("test").path("maxParticipants").asInt());assertEquals(1,dashboard.path("stats").path("joined").asInt());assertEquals(1,dashboard.path("stats").path("active").asInt());assertEquals(1,body(getAs(student,"/attempts/"+attempt)).path("questions").size());
+      long liveStart=dashboard.path("test").path("startAt").asLong();var republished=body(postAs(teacher,"/tests/"+test+"/publish",Map.of()).andExpect(status().isOk()));assertEquals(liveStart,republished.path("startAt").asLong());assertEquals(endAt,republished.path("endAt").asLong());
+    }
+  }
+
+  @Test void relativeLobbyClosesNewGuestEntriesButOriginalCookieCanResume()throws Exception{
+    var teacher=account("FACULTY");
+    for(int minutes:List.of(10,15)){
+      var input=config(false,100);input.put("lobbyMinutes",minutes);String test=create(teacher,input);publish(teacher,test);String code=body(getAs(teacher,"/tests/"+test)).path("test").path("joinCode").asText();
+      var metadata=body(guestGet("/tests/"+test).andExpect(status().isOk()));assertEquals(minutes,metadata.path("test").path("lobbyMinutes").asInt());assertEquals(0,metadata.path("questions").size());
+      var registration=guestInput(test,code,"Lobby Guest","lobby-"+test+"@exam.example.test","LOBBY-1");var joined=guestPost("/join",registration).andExpect(status().isOk()).andReturn().getResponse();String attempt=json.readTree(joined.getContentAsString()).path("attemptId").asText();Cookie cookie=joined.getCookie("skillnex_exam_"+test);assertNotNull(cookie);
+      guestPost("/tests/"+test+"/start",Map.of(),cookie).andExpect(status().isConflict());assertEquals("WAITING",body(guestGet("/attempts/"+attempt,cookie)).path("attempt").path("status").asText());assertEquals(0,body(guestGet("/tests/"+test,cookie)).path("questions").size());
+      makeLive(test);guestPost("/join",guestInput(test,code,"Late Guest","late-"+test+"@exam.example.test","LOBBY-2")).andExpect(status().isConflict());assertEquals(1,db.count("SELECT COUNT(*) FROM exam_guests WHERE test_id=?",test));assertEquals(1,db.count("SELECT COUNT(*) FROM exam_attempts WHERE test_id=?",test));
+      assertEquals(attempt,body(guestPost("/join",registration,cookie).andExpect(status().isOk())).path("attemptId").asText());guestPost("/tests/"+test+"/start",Map.of(),cookie).andExpect(status().isOk());var resumed=body(guestGet("/attempts/"+attempt,cookie));assertEquals("ACTIVE",resumed.path("attempt").path("status").asText());assertEquals(1,resumed.path("questions").size());
+      assertEquals(attempt,body(guestPost("/join",registration,cookie).andExpect(status().isOk())).path("attemptId").asText());assertEquals(1,body(getAs(teacher,"/tests/"+test+"/dashboard")).path("stats").path("active").asInt());
+    }
+  }
+
+  @Test void legacyFixedSchedulesAndCreationRetriesKeepTheirOriginalBehavior()throws Exception{
+    var teacher=account("FACULTY");var input=config(false,100);long startAt=((Number)input.get("startAt")).longValue(),endAt=((Number)input.get("endAt")).longValue();String test=create(teacher,input);
+    var original=(com.fasterxml.jackson.databind.node.ObjectNode)db.parse((String)db.one("SELECT request_json FROM exam_tests WHERE id=?",test).get("request_json"));original.remove("lobbyMinutes");db.exec("UPDATE exam_tests SET request_json=? WHERE id=?",db.text(original),test);assertEquals(test,create(teacher,input));
+    var legacy=new com.careerx.examgrid.ExamController.Create("Legacy constructor","Instructions",startAt,endAt,"OPEN",100,List.of(),List.of(new com.careerx.examgrid.ExamController.Question("MCQ",1,5)),false,db.id());assertEquals(0,legacy.lobbyMinutes());
+    publish(teacher,test);var summary=body(getAs(teacher,"/tests/"+test)).path("test");assertEquals(0,summary.path("lobbyMinutes").asInt());assertEquals(startAt,summary.path("startAt").asLong());assertEquals(endAt,summary.path("endAt").asLong());makeLive(test);
+    String attempt=start(account("STUDENT"),test);assertFalse(attempt.isBlank());String code=summary.path("joinCode").asText();guestPost("/join",guestInput(test,code,"Late fixed guest","fixed-"+test+"@exam.example.test","FIXED-LATE")).andExpect(status().isOk());
+    var invalid=config(false,100);invalid.put("lobbyMinutes",5);postAs(teacher,"/tests",invalid).andExpect(status().isBadRequest());invalid=config(false,100);invalid.put("lobbyMinutes",10);invalid.put("endAt",invalid.get("startAt"));postAs(teacher,"/tests",invalid).andExpect(status().isBadRequest());
+    String stale=create(teacher,config(false,100));db.exec("UPDATE exam_tests SET start_ms=? WHERE id=?",System.currentTimeMillis()-1,stale);postAs(teacher,"/tests/"+stale+"/publish",Map.of()).andExpect(status().isBadRequest());
+  }
+
   @Test void sseCompletionRestoresOnlyItsInitiallyAuthenticatedRequest()throws Exception{
     var teacher=account("FACULTY");var outsider=account("STUDENT");String test=create(teacher,config(false,10)),path="/api/exams/tests/"+test+"/events";
     mvc.perform(get(path)).andExpect(status().isUnauthorized());getAs(outsider,"/tests/"+test+"/events").andExpect(status().isForbidden());

@@ -72,7 +72,7 @@ public class ExamService {
     return summary(test,manages(uid,test));
   }
   private Map<String,Object> summary(Map<String,Object> test,boolean manager){
-    return map("id",test.get("id"),"joinCode",test.get("join_code"),"title",test.get("title"),"instructions",test.get("instructions"),"creatorId",test.get("creator_id"),"creatorName",test.get("creator_name"),"canManage",manager,"startAt",test.get("start_ms"),"endAt",test.get("end_ms"),"status",test.get("status"),"phase",phase(test),"visibility",test.get("visibility"),"maxParticipants",test.get("max_participants"),"browserChecks",yes(test.get("browser_checks")),"resultsPublished",test.get("results_published"),"questionCount",integer(test.get("question_count")),"codingCount",integer(test.get("coding_count")),"maxScore",integer(test.get("max_score")),"createdAt",test.get("created_ms"));
+    return map("id",test.get("id"),"joinCode",test.get("join_code"),"title",test.get("title"),"instructions",test.get("instructions"),"creatorId",test.get("creator_id"),"creatorName",test.get("creator_name"),"canManage",manager,"startAt",test.get("start_ms"),"endAt",test.get("end_ms"),"lobbyMinutes",integer(test.get("lobby_minutes")),"status",test.get("status"),"phase",phase(test),"visibility",test.get("visibility"),"maxParticipants",test.get("max_participants"),"browserChecks",yes(test.get("browser_checks")),"resultsPublished",test.get("results_published"),"questionCount",integer(test.get("question_count")),"codingCount",integer(test.get("coding_count")),"maxScore",integer(test.get("max_score")),"createdAt",test.get("created_ms"));
   }
   public Object catalog(String uid){
     if(identity.isGuest(uid))throw forbidden();
@@ -92,7 +92,8 @@ public class ExamService {
   }
   private void validate(ExamController.Create input){
     long now=System.currentTimeMillis();
-    if(input.startAt()<now+1000||input.startAt()>now+366L*86400000)throw bad("Choose a start time in the future, within the next year.");
+    if(!Set.of(0,10,15).contains(input.lobbyMinutes()))throw bad("Choose a scheduled start or a joining countdown of 10 or 15 minutes.");
+    if(input.lobbyMinutes()==0&&(input.startAt()<now+1000||input.startAt()>now+366L*86400000))throw bad("Choose a start time in the future, within the next year.");
     if(input.endAt()-input.startAt()<60000||input.endAt()-input.startAt()>240L*60000)throw bad("Choose an exam window between 1 and 240 minutes.");
     int mcq=0,customSize=0;var selectedBank=new HashSet<String>();
     if(input.questions()==null||input.questions().isEmpty()||input.questions().size()>110)throw bad("Choose between 1 and 110 questions.");
@@ -111,19 +112,19 @@ public class ExamService {
   @Transactional public Object create(String uid,ExamController.Create input){
     requireCreator(uid);db.one("SELECT id FROM app_users WHERE id=? FOR UPDATE",uid);
     var existing=db.list("SELECT id,request_json FROM exam_tests WHERE creator_id=? AND request_key=?",uid,input.requestKey());
-    if(!existing.isEmpty()){if(!db.text(input).equals(existing.getFirst().get("request_json")))throw conflict("This creation request was already used. Please retry with the original test details.");return summary(uid,testRow((String)existing.getFirst().get("id")));}
+    if(!existing.isEmpty()){var original=db.parse((String)existing.getFirst().get("request_json"));if(original.isObject()&&!original.has("lobbyMinutes"))((ObjectNode)original).put("lobbyMinutes",0);if(!db.parse(db.text(input)).equals(original))throw conflict("This creation request was already used. Please retry with the original test details.");return summary(uid,testRow((String)existing.getFirst().get("id")));}
     validate(input);String id=db.id();boolean inserted=false;
     for(int attempt=0;attempt<8&&!inserted;attempt++){
       StringBuilder code=new StringBuilder(8);for(int i=0;i<8;i++)code.append(CODE_ALPHABET.charAt(random.nextInt(CODE_ALPHABET.length())));
       if(db.exists("SELECT 1 FROM exam_tests WHERE join_code=?",code.toString()))continue;
-      inserted=db.exec("INSERT INTO exam_tests(id,creator_id,join_code,title,instructions,start_ms,end_ms,status,visibility,max_participants,browser_checks,created_ms,request_key,request_json) VALUES(?,?,?,?,?,?,?,'DRAFT',?,?,?,?,?,?) ON CONFLICT DO NOTHING",id,uid,code.toString(),input.title().strip(),input.instructions().strip(),input.startAt(),input.endAt(),input.visibility(),input.maxParticipants(),input.browserChecks(),System.currentTimeMillis(),input.requestKey(),db.text(input))==1;
+      inserted=db.exec("INSERT INTO exam_tests(id,creator_id,join_code,title,instructions,start_ms,end_ms,status,visibility,max_participants,browser_checks,lobby_minutes,created_ms,request_key,request_json) VALUES(?,?,?,?,?,?,?,'DRAFT',?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",id,uid,code.toString(),input.title().strip(),input.instructions().strip(),input.startAt(),input.endAt(),input.visibility(),input.maxParticipants(),input.browserChecks(),input.lobbyMinutes(),System.currentTimeMillis(),input.requestKey(),db.text(input))==1;
     }
     if(!inserted)throw conflict("Could not reserve a test code. Please retry creating this draft.");
     questions(id,input.questions());invitations(id,input.inviteEmails());return summary(uid,testRow(id));
   }
   @Transactional public Object edit(String uid,String id,ExamController.Create input){
     managed(uid,id);var locked=db.one("SELECT status FROM exam_tests WHERE id=? FOR UPDATE",id);if(!"DRAFT".equals(locked.get("status")))throw conflict("Published exams cannot be edited. Create a new draft instead.");
-    validate(input);db.exec("UPDATE exam_tests SET title=?,instructions=?,start_ms=?,end_ms=?,visibility=?,max_participants=?,browser_checks=? WHERE id=?",input.title().strip(),input.instructions().strip(),input.startAt(),input.endAt(),input.visibility(),input.maxParticipants(),input.browserChecks(),id);
+    validate(input);db.exec("UPDATE exam_tests SET title=?,instructions=?,start_ms=?,end_ms=?,visibility=?,max_participants=?,browser_checks=?,lobby_minutes=? WHERE id=?",input.title().strip(),input.instructions().strip(),input.startAt(),input.endAt(),input.visibility(),input.maxParticipants(),input.browserChecks(),input.lobbyMinutes(),id);
     db.exec("DELETE FROM exam_questions WHERE test_id=?",id);questions(id,input.questions());db.exec("DELETE FROM exam_invites WHERE test_id=?",id);invitations(id,input.inviteEmails());events.changed(id);return summary(uid,testRow(id));
   }
   private void invitations(String id,List<String> emails){
@@ -165,23 +166,25 @@ public class ExamService {
     managed(uid,id);var test=db.one("SELECT * FROM exam_tests WHERE id=? FOR UPDATE",id);
     if("PUBLISHED".equals(test.get("status")))return summary(uid,testRow(id));
     if(!"DRAFT".equals(test.get("status")))throw conflict("This exam cannot be published.");
-    if(num(test.get("start_ms"))<=System.currentTimeMillis())throw bad("Update the draft to a future start time before publishing.");
+    long now=System.currentTimeMillis(),start=num(test.get("start_ms")),end=num(test.get("end_ms"));int lobby=integer(test.get("lobby_minutes"));
+    if(lobby>0){long duration=end-start;if(duration<60000||duration>240L*60000)throw bad("Choose an exam duration between 1 and 240 minutes.");start=now+lobby*60000L;end=start+duration;}
+    else if(start<=now)throw bad("Update the draft to a future start time before publishing.");
     if(!db.exists("SELECT 1 FROM exam_questions WHERE test_id=?",id))throw bad("Add questions before publishing.");
-    db.exec("UPDATE exam_tests SET status='PUBLISHED' WHERE id=?",id);
+    db.exec("UPDATE exam_tests SET status='PUBLISHED',start_ms=?,end_ms=? WHERE id=?",start,end,id);
     if("INVITE".equals(test.get("visibility"))) {
       var invites=db.list("SELECT u.id FROM app_users u JOIN exam_invites i ON LOWER(u.email)=i.email WHERE i.test_id=? AND u.banned=FALSE",id);
       for(var invite:invites)db.notify((String)invite.get("id"),"EXAM_INVITE","You are invited to "+test.get("title"),"/app/examgrid/"+id);
     }
-    long end=num(test.get("end_ms"));
+    long deadline=end;
     org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization(){
-      @Override public void afterCommit(){synchronized(ExamService.this){nextDeadline=Math.min(nextDeadline,end);}}
+      @Override public void afterCommit(){synchronized(ExamService.this){nextDeadline=Math.min(nextDeadline,deadline);}}
     });
     events.changed(id);return summary(uid,testRow(id));
   }
   @Transactional public Object cancel(String uid,String id){
     managed(uid,id);var test=db.one("SELECT * FROM exam_tests WHERE id=? FOR UPDATE",id);
     if("CANCELLED".equals(test.get("status")))return summary(uid,testRow(id));
-    if(num(test.get("end_ms"))<=System.currentTimeMillis())throw conflict("An ended exam cannot be cancelled.");
+    if("PUBLISHED".equals(test.get("status"))&&num(test.get("end_ms"))<=System.currentTimeMillis())throw conflict("An ended exam cannot be cancelled.");
     db.exec("UPDATE exam_tests SET status='CANCELLED' WHERE id=?",id);
     db.exec("UPDATE exam_jobs SET status='ERROR',error_message='This test was cancelled.',lease_until_ms=NULL,claim_token=NULL WHERE attempt_id IN(SELECT id FROM exam_attempts WHERE test_id=?) AND status IN('QUEUED','RUNNING')",id);
     events.changed(id);return summary(uid,testRow(id));
@@ -216,11 +219,12 @@ public class ExamService {
     String roll=input.rollNumber().strip().toUpperCase(Locale.ROOT),college=string(input.college()).strip(),course=string(input.course()).strip();
     if(roll.length()>40||college.length()>160||course.length()>120||roll.chars().anyMatch(Character::isISOControl)||college.chars().anyMatch(Character::isISOControl)||course.chars().anyMatch(Character::isISOControl))throw bad("Check your roll number, college and course details.");
     if(!"PUBLISHED".equals(test.get("status"))||System.currentTimeMillis()>=num(test.get("end_ms")))throw conflict("This exam is not accepting participants.");
-    var current=db.one("SELECT status,end_ms,max_participants FROM exam_tests WHERE id=? FOR UPDATE",testId);
+    var current=db.one("SELECT status,start_ms,end_ms,lobby_minutes,max_participants FROM exam_tests WHERE id=? FOR UPDATE",testId);
     if(!"PUBLISHED".equals(current.get("status"))||System.currentTimeMillis()>=num(current.get("end_ms")))throw conflict("This exam is not accepting participants.");
     existing=identity.attempts(uid,testId);if(!existing.isEmpty())return existing.getFirst();
     if(db.exists("SELECT 1 FROM exam_attempts WHERE test_id=? AND roll_number=?",testId,roll))throw conflict("This roll number is already registered for the exam. Check your details or contact its creator.");
     if(db.count("SELECT COUNT(*) FROM exam_attempts WHERE test_id=?",testId)>=integer(current.get("max_participants")))throw conflict("This exam has reached its participant limit.");
+    if(integer(current.get("lobby_minutes"))>0&&System.currentTimeMillis()>=num(current.get("start_ms")))throw conflict("The joining window has closed. Only registered participants can continue.");
     String id=db.id();db.exec("INSERT INTO exam_attempts(id,test_id,user_id,guest_id,roll_number,college,course,status,last_seen_ms) VALUES(?,?,?,?,?,?,?,'WAITING',?)",id,testId,identity.isGuest(uid)?null:uid,identity.isGuest(uid)?identity.guestId(uid):null,roll,college,course,System.currentTimeMillis());events.changed(testId);return db.one("SELECT * FROM exam_attempts WHERE id=?",id);
   }
   @Transactional public Object join(String uid,String id,ExamController.Join input){var test=accessible(uid,id);var a=joinInternal(uid,test,input);return attemptSummary(a,test,false);}

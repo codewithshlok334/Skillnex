@@ -33,7 +33,12 @@ public class ExamController {
     @Min(1) long startAt,@Min(1) long endAt,@NotNull @Pattern(regexp="OPEN|INVITE") String visibility,
     @Min(1) @Max(100) int maxParticipants,@NotNull @Size(max=100) List<@Email @Size(max=254) String> inviteEmails,
     @NotEmpty @Size(max=110) List<@NotNull @Valid Question> questions,boolean browserChecks,
-    @NotNull @Pattern(regexp="[a-fA-F0-9-]{36}") String requestKey){}
+    @NotNull @Pattern(regexp="[a-fA-F0-9-]{36}") String requestKey,@Min(0) @Max(15) int lobbyMinutes){
+    public Create(String title,String instructions,long startAt,long endAt,String visibility,int maxParticipants,
+      List<String> inviteEmails,List<Question> questions,boolean browserChecks,String requestKey){
+      this(title,instructions,startAt,endAt,visibility,maxParticipants,inviteEmails,questions,browserChecks,requestKey,0);
+    }
+  }
   public record Save(@NotNull @Pattern(regexp="[a-fA-F0-9-]{36}") String questionId,
     @Min(0) @Max(3) Integer choiceIndex,@NotNull @Pattern(regexp="java|cpp|python") String language,
     @NotNull @Size(max=40000) String code,boolean marked,@Min(0) int revision,

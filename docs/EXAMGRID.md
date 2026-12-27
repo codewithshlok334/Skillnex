@@ -4,7 +4,7 @@ ExamGrid adds scheduled, shared-window assessments to SkillNex at `/app/examgrid
 
 ## Capacity and hosting
 
-The first version enforces **at most 100 enrolled participants per test**, including students waiting for the start. This is an application admission limit, **not certification that the current free Render service and shared code runner can support 100 simultaneous real exam participants**.
+The first version enforces **at most 100 enrolled participants per test**, including students waiting for the start. This is a maximum, not a minimum or attendance target: a test opens at its scheduled time even with one registered student. It never waits for all seats to fill. This is an application admission limit, **not certification that the current free Render service and shared code runner can support 100 simultaneous real exam participants**.
 
 No paid service, hosting upgrade, or new API subscription is activated by this feature. It reuses the configured database and code runner. Coding execution remains subject to the runner's availability, throughput, and usage limits. A production exam needs a representative load rehearsal of starts, answer saves, simultaneous final submissions, and coding workloads on appropriately provisioned infrastructure.
 
@@ -19,14 +19,16 @@ No paid service, hosting upgrade, or new API subscription is activated by this f
 
 ## Creator flow
 
-1. Create a draft with a title, instructions, participant limit, start/end time, audience, and question marks.
+1. Create a draft with a title, instructions, participant limit, timing option, audience, and question marks.
 2. Select bank questions or write your own, up to 100 MCQs and 10 coding questions in total. Duplicate bank selections are rejected; multiple independently authored questions of the same type are supported. Suggested marks are Easy/Medium/Hard = 1/2/3 for MCQs and 10/20/30 for coding. The creator can override each question's value within 1–100 points.
-3. Choose a window between 1 and 240 minutes, starting in the future within the next year.
-4. Publish the draft. Its question content, answer keys, code starters, and judging cases are already copied into a separate test snapshot. Later changes to a practice-bank question do not change this exam.
-5. Share the public test link and its eight-character join code, or use the in-app invitations. Review joined, active, submitted, and grading-pending counts from the management page, with student names, email addresses, roll numbers, branch/course, and college.
+3. Choose 1–240 minutes of exam time. Keep a fixed start/end schedule within the next year, or choose a 10- or 15-minute joining countdown from publication. The joining wait is additional to the exam duration.
+4. Publish the draft. A joining countdown is anchored once, using the server time of the first successful publication; publishing again keeps the same start and end. Its question content, answer keys, code starters, and judging cases are already copied into a separate test snapshot. Later changes to a practice-bank question do not change this exam.
+5. Share the public test link and its eight-character join code, or use the in-app invitations. For a joining countdown, students must register before it reaches zero; new registration closes when the exam starts. Review joined, active, submitted, and grading-pending counts from the management page, with student names, email addresses, roll numbers, branch/course, and college.
 6. After the common exam deadline, wait for active attempts to finalize and all final coding checks to finish. Retry any failed infrastructure checks, then release results.
 
 Published exams cannot be edited. A creator may cancel an exam before its end; cancellation stops new answers and code runs. Previously saved work is retained. Ended exams cannot be cancelled.
+
+For example, publishing at 10:00 with a 10-minute joining countdown and 30 minutes of exam time closes new registration and opens the test at 10:10, then ends the exam at 10:40. A 15-minute countdown would close registration/open the test at 10:15 and end it at 10:45. Students already registered can reconnect or resume after registration closes; newcomers cannot reserve a seat then. Joining, refreshing, reconnecting, or restarting the application does not create a new personal countdown. The stored start/end times remain authoritative.
 
 ## Authoring custom questions
 
@@ -41,9 +43,11 @@ Definitions are bounded: title 160 characters, prompt 12,000, topic 120, optiona
 ## Student flow and timing
 
 - The student sees the schedule, instructions, countdown, and current test state before starting.
+- During a joining countdown, registration reserves a seat while questions remain locked. An open waiting-room page starts the student's attempt when the shared window opens, regardless of how many other students registered. At that instant, new registration closes. A previously registered student can still start or reconnect, with only the remaining exam time. The joining wait is never deducted from the configured exam duration.
+- Fixed-schedule tests (`lobbyMinutes: 0`) retain their existing behavior: a new student may register after the start while the exam is still live and seats remain. The common deadline still applies; no late entrant gets extra time.
 - Joining requires a roll number and reserves one participant slot. Roll numbers are normalized to uppercase and unique within that exam. Repeated joins from the same identity keep the original registration and do not consume additional slots. Signed-in students can also enter their college and course.
 - A signed-in student can enter the eight-character code instead of opening a link. This resolves the exam but does not reserve a seat until registration is complete. Codes are unique per exam and remain unchanged when its draft is edited. Lowercase letters, spaces, and hyphens are accepted as input formatting. Draft, cancelled, and ended exams cannot accept a new code join, and repeated guesses are rate-limited.
-- For an `OPEN` test, the public `/examgrid` entry and `/examgrid/{id}` share page let a student join without creating a SkillNex account. They supply the code, name, email, roll number, and branch, with optional college. Future exams open a waiting room; a live exam can start after registration. Invited tests require SkillNex sign-in and cannot be joined as a guest.
+- For an `OPEN` test, the public `/examgrid` entry and `/examgrid/{id}` share page let a student register during its admission window without creating a SkillNex account. They supply the code, name, email, roll number, and branch, with optional college. Future exams open a waiting room; registered students can enter when the exam is live. A guest's existing session can resume after a joining countdown closes, but a new guest cannot bypass the cutoff with a code. Invited tests require SkillNex sign-in and cannot be joined as a guest.
 - Guest access uses a separate, exam-scoped `HttpOnly` cookie. Only its token hash is stored in the database; the cookie is secure in the deployed secure-cookie configuration and expires seven days after the test ends. It grants access only to that guest's exam attempt, never the rest of SkillNex or a matching-email account. Existing account data is never merged by email.
 - Refreshing in the same guest browser resumes the original registration and saved attempt. A different browser cannot reclaim a roll number by entering the same email. Keep the original browser's cookie; guest account recovery across browsers is not part of this version.
 - Questions remain unavailable to the student until the test window has opened and their attempt has started.
@@ -91,7 +95,9 @@ Check-ins are limited to 120 requests per identity per ten minutes and at most 2
 
 ## Storage and API
 
-Flyway migration `V14__exam_grid.sql` adds `exam_tests`, `exam_invites`, `exam_questions`, `exam_guests`, `exam_attempts`, `exam_answers`, and `exam_jobs`. The following browser-check migration adds the bounded check-in history. `V16__exam_grid_custom_questions.sql` allows a null bank reference for authored questions while retaining the uniqueness check for real bank selections. These migrations do not rewrite existing student profiles, practice progress, or previous migrations.
+Flyway migration `V14__exam_grid.sql` adds `exam_tests`, `exam_invites`, `exam_questions`, `exam_guests`, `exam_attempts`, `exam_answers`, and `exam_jobs`. The following browser-check migration adds the bounded check-in history. `V16__exam_grid_custom_questions.sql` allows a null bank reference for authored questions while retaining the uniqueness check for real bank selections. `V17__exam_grid_joining_lobby.sql` adds the optional joining-countdown setting. These migrations do not rewrite existing student profiles, practice progress, or previous migrations.
+
+The draft request's `lobbyMinutes` accepts `0`, `10`, or `15`. Zero, including an omitted value from older clients, retains the fixed start/end schedule and late registration until `endAt`. Ten or fifteen preserves the draft's exam duration (`endAt - startAt`), anchors its actual `startAt` and `endAt` on first publication, and closes new registration at `startAt`. Existing registrations remain resumable. This setting cannot be changed after publication.
 
 The authenticated API is under `/api/exams`:
 
@@ -130,4 +136,4 @@ mvn -DskipTests package
 
 These commands are verification instructions, not a claim that a particular release passed them. Release notes should record the actual results.
 
-Rehearse the complete workflow with separate creator and student accounts and separate guest browsers. Verify that guests cannot join invited tests even when they claim an invited email, duplicate-roll rejection, guest cookie scope and expiry, the 100th/101st admission boundary, common deadlines, stale-tab edits, duplicate saves/submits, tied ranks, results withheld until publication, coding failures and retries, and recovery after disconnects/restarts. Check mixed bank/custom drafts, private author-data round trips, custom grading, and sample-only runs in each coding language. Check that camera/microphone previews are local and optional. Load testing must measure the intended environment; fast mocked or local tests alone do not establish live Render or external-runner capacity.
+Rehearse the complete workflow with separate creator and student accounts and separate guest browsers. Verify that guests cannot join invited tests even when they claim an invited email, duplicate-roll rejection, guest cookie scope and expiry, the 100th/101st admission boundary, common deadlines, stale-tab edits, duplicate saves/submits, tied ranks, results withheld until publication, coding failures and retries, and recovery after disconnects/restarts. For both joining-countdown options, check that one participant in a 100-seat test can start on time, questions stay locked beforehand, repeated publication/refresh leaves timing unchanged, and the full exam duration follows the wait. At the joining cutoff, verify that new signed-in and guest registrations are rejected while existing registrations can resume; fixed schedules must still accept eligible late entrants. Check mixed bank/custom drafts, private author-data round trips, custom grading, and sample-only runs in each coding language. Check that camera/microphone previews are local and optional. Load testing must measure the intended environment; fast mocked or local tests alone do not establish live Render or external-runner capacity.

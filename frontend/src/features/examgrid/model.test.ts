@@ -71,3 +71,25 @@ extraTest('local answer recovery rejects unrelated or malformed drafts and prese
   extraExpect(parseBufferedAnswer('{broken', 'q-1')).toBeNull();
   extraExpect(parseBufferedAnswer(JSON.stringify({ answer: { ...answer, choiceIndex: 4 }, baseRevision: 3, savedAt: 1000 }), 'q-1')).toBeNull();
 });
+import { buildExamSchedule, initialLobbyMinutes } from './model';
+
+extraTest('new tests default to a joining countdown while old drafts keep their fixed schedule', () => {
+  extraExpect(initialLobbyMinutes()).toBe(10);
+  extraExpect(initialLobbyMinutes({})).toBe(0);
+  extraExpect(initialLobbyMinutes({ lobbyMinutes: 15 })).toBe(15);
+});
+extraTest('joining time is separate from exam duration and a stable anchor preserves retry timestamps', () => {
+  const now = Date.UTC(2026, 10, 15, 10, 0);
+  const input = { lobbyMinutes: 10 as const, durationMinutes: 45, scheduledStartAt: NaN, now };
+  const schedule = buildExamSchedule(input);
+  extraExpect(schedule.startAt - now).toBe(10 * 60000);
+  extraExpect(schedule.endAt - schedule.startAt).toBe(45 * 60000);
+  extraExpect(buildExamSchedule(input)).toEqual(schedule);
+  extraExpect(buildExamSchedule({ ...input, lobbyMinutes: 15, durationMinutes: 1 }).endAt - now).toBe(16 * 60000);
+});
+extraTest('fixed schedules retain their exact start and reject past starts or invalid durations', () => {
+  const now = Date.UTC(2026, 10, 15, 10, 0), startAt = now + 3600000;
+  extraExpect(buildExamSchedule({ lobbyMinutes: 0, durationMinutes: 240, scheduledStartAt: startAt, now })).toEqual({ startAt, endAt: startAt + 240 * 60000 });
+  for (const durationMinutes of [0, -1, 241, 2.5, NaN]) extraExpect(() => buildExamSchedule({ lobbyMinutes: 10, durationMinutes, scheduledStartAt: startAt, now })).toThrow();
+  extraExpect(() => buildExamSchedule({ lobbyMinutes: 0, durationMinutes: 60, scheduledStartAt: now, now })).toThrow('future');
+});

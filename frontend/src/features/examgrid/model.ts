@@ -1,12 +1,13 @@
 import type { CustomQuestion } from './customQuestion';
 export type ExamKind = 'MCQ' | 'CODE';
+export type LobbyMinutes = 0 | 10 | 15;
 export type ExamLanguage = 'python' | 'java' | 'cpp';
 export type ExamPhase = 'DRAFT' | 'UPCOMING' | 'LIVE' | 'ENDED' | 'CANCELLED';
 export interface ExamTest {
   id: string; title: string; instructions: string; startAt: number; endAt: number; joinCode?: string;
   status: string; phase?: ExamPhase; visibility: 'OPEN' | 'INVITE'; maxParticipants: number;
   resultsPublished: boolean; creatorName?: string; isCreator?: boolean; questionCount: number;
-  maxScore: number; attemptId?: string; attemptStatus?: string; inviteEmails?: string[]; canManage?: boolean; browserChecks?: boolean;
+  maxScore: number; attemptId?: string; attemptStatus?: string; inviteEmails?: string[]; canManage?: boolean; browserChecks?: boolean; lobbyMinutes?: LobbyMinutes;
 }
 export interface ExamAttempt {
   id: string; status: 'WAITING' | 'ACTIVE' | 'SUBMITTED'; startedAt?: number | null;
@@ -57,6 +58,19 @@ export function examPhase(test: Pick<ExamTest, 'status' | 'startAt' | 'endAt'>, 
   if (test.status === 'CANCELLED') return 'CANCELLED';
   if (now < test.startAt) return 'UPCOMING';
   return now < test.endAt ? 'LIVE' : 'ENDED';
+}
+export function initialLobbyMinutes(test?: Pick<ExamTest, 'lobbyMinutes'>): LobbyMinutes {
+  return test ? test.lobbyMinutes ?? 0 : 10;
+}
+export function buildExamSchedule({ lobbyMinutes, durationMinutes, scheduledStartAt, now }: {
+  lobbyMinutes: LobbyMinutes; durationMinutes: number; scheduledStartAt: number; now: number;
+}): { startAt: number; endAt: number } {
+  if (![0, 10, 15].includes(lobbyMinutes)) throw new Error('Choose a 10- or 15-minute joining window, or a scheduled start.');
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 240) throw new Error('Choose an exam duration from 1 to 240 whole minutes.');
+  if (!Number.isFinite(now) || now <= 0) throw new Error('The schedule could not be calculated. Refresh and try again.');
+  if (!lobbyMinutes && (!Number.isFinite(scheduledStartAt) || scheduledStartAt <= now)) throw new Error('Choose a future date and time for the scheduled start.');
+  const startAt = lobbyMinutes ? now + lobbyMinutes * 60000 : scheduledStartAt;
+  return { startAt, endAt: startAt + durationMinutes * 60000 };
 }
 export function clockText(milliseconds: number): string {
   const total = Math.max(0, Math.ceil(milliseconds / 1000));

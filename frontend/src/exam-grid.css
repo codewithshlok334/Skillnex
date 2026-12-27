@@ -58,3 +58,12 @@
 .eg-modal .eg-bank-item > input[type='checkbox'], .eg-modal .eg-browser-choice > input[type='checkbox'] { min-width: 17px; min-height: 17px; max-width: 18px; max-height: 18px; padding: 0; margin: 2px 0 0; }
 .eg-modal .eg-bank-item > .eg-kind { align-self: center; flex: 0 0 auto; }
 .eg-modal .eg-search > svg, .exam-grid .eg-search > svg { flex: 0 0 auto; }
+.eg-schedule-modes { border: 0; padding: 0; margin: 0; min-width: 0; }
+.eg-schedule-modes > legend { color: var(--eg-text); font-size: 12px; font-weight: 650; margin-bottom: 10px; }
+.eg-schedule-modes > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.eg-schedule-modes > div > label { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--eg-border); background: var(--eg-inset); border-radius: 11px; cursor: pointer; }
+.eg-schedule-modes > div > label.selected { border-color: var(--eg-teal); background: color-mix(in srgb,var(--eg-teal) 5%,var(--eg-inset)); }
+.eg-schedule-modes input[type='radio'] { appearance: auto; width: 17px; min-width: 17px; height: 17px; min-height: 17px; padding: 0; margin: 2px 0 0; border: 0; flex: 0 0 17px; accent-color: var(--eg-teal); }
+.eg-schedule-modes b { display: block; font-size: 12px; color: var(--eg-text); }
+.eg-schedule-modes small { display: block; margin-top: 5px; color: var(--eg-muted); font-size: 11px; font-weight: 400; line-height: 1.6; }
+@media (max-width: 600px) { .eg-schedule-modes > div { grid-template-columns: 1fr; } }
