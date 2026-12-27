@@ -54,3 +54,7 @@
 .eg-local-recovery pre { max-height: 300px; padding: 16px; overflow: auto; white-space: pre; border-radius: 10px; color: var(--text); background: var(--soft); font-size: 13px; line-height: 1.65; }
 .eg-local-recovery .eg-section-heading p { max-width: 72ch; }
 .eg-modal { position: fixed; inset: 0; margin: auto; height: fit-content; }
+.eg-modal .eg-bank-item, .eg-modal .eg-browser-choice, .eg-modal .eg-selected-row > label, .eg-modal .eg-search, .exam-grid .eg-search, .exam-grid .eg-option { flex-direction: row; }
+.eg-modal .eg-bank-item > input[type='checkbox'], .eg-modal .eg-browser-choice > input[type='checkbox'] { min-width: 17px; min-height: 17px; max-width: 18px; max-height: 18px; padding: 0; margin: 2px 0 0; }
+.eg-modal .eg-bank-item > .eg-kind { align-self: center; flex: 0 0 auto; }
+.eg-modal .eg-search > svg, .exam-grid .eg-search > svg { flex: 0 0 auto; }
